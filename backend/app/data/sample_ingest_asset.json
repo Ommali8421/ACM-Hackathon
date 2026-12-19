@@ -1,0 +1,101 @@
+{
+  "asset": {
+    "asset_id": "analytics.marketing_attribution_mart",
+    "asset_type": "table",
+    "display_name": "Marketing Attribution Mart",
+    "description": "Aggregated marketing campaign performance metrics with customer attribution data for ROI analysis",
+    "owner": "TBD",
+    "tags": ["marketing", "analytics", "pii-sensitive"],
+    "schema_columns": [
+      {
+        "name": "campaign_id",
+        "data_type": "VARCHAR(255)",
+        "is_nullable": false,
+        "is_primary_key": true,
+        "description": "Unique campaign identifier"
+      },
+      {
+        "name": "campaign_name",
+        "data_type": "VARCHAR(500)",
+        "is_nullable": false,
+        "description": "Human-readable campaign name"
+      },
+      {
+        "name": "customer_email",
+        "data_type": "VARCHAR(255)",
+        "is_nullable": true,
+        "description": "Customer email for attribution (PII)"
+      },
+      {
+        "name": "customer_phone",
+        "data_type": "VARCHAR(50)",
+        "is_nullable": true,
+        "description": "Customer phone number for attribution (PII)"
+      },
+      {
+        "name": "total_revenue",
+        "data_type": "DECIMAL(15,2)",
+        "is_nullable": false,
+        "description": "Total revenue attributed to campaign"
+      },
+      {
+        "name": "conversion_count",
+        "data_type": "INTEGER",
+        "is_nullable": false,
+        "description": "Number of conversions"
+      },
+      {
+        "name": "attribution_date",
+        "data_type": "DATE",
+        "is_nullable": false,
+        "description": "Date of attribution event"
+      }
+    ],
+    "business_terms": [
+      {
+        "term": "Attribution",
+        "definition": "Assigning credit for a conversion event to a specific marketing campaign or touchpoint",
+        "steward": "Marketing Analytics Team"
+      }
+    ],
+    "governance_rules": [
+      {
+        "rule_id": "GDPR-EMAIL-MASKING",
+        "rule_type": "masking",
+        "description": "Customer email must be masked in non-production environments",
+        "is_compliant": true
+      }
+    ],
+    "sensitivity_level": "internal",
+    "created_at": "2025-01-15T10:30:00Z",
+    "updated_at": "2025-01-27T14:45:00Z",
+    "last_accessed_at": "2025-01-27T16:20:00Z"
+  },
+  "upstream_edges": [
+    {
+      "from_asset_id": "fact_daily_revenue",
+      "pipeline_name": "marketing_attribution_aggregator",
+      "pipeline_schedule": "0 2 * * *",
+      "last_run_status": "success",
+      "last_run_at": "2025-01-27T02:15:00Z"
+    }
+  ],
+  "baseline": {
+    "expected_refresh_interval_minutes": 1440,
+    "expected_row_count_min": 50,
+    "expected_row_count_max": 5000,
+    "expected_column_count": 7,
+    "expected_column_names": [
+      "campaign_id",
+      "campaign_name",
+      "customer_email",
+      "customer_phone",
+      "total_revenue",
+      "conversion_count",
+      "attribution_date"
+    ],
+    "expected_null_rate_max": 0.15,
+    "created_at": "2025-01-15T10:30:00Z",
+    "updated_at": "2025-01-27T14:45:00Z"
+  }
+}

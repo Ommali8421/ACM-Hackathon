@@ -1,0 +1,2237 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Enterprise Data Trust & Autonomous Ops API",
+    "description": "Intelligent Enterprise Data Trust & Autonomous Operations Platform",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/assets": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List Assets",
+        "description": "List all data assets with optional filtering and search.\n\nSupports:\n- Full-text search across display_name, description, tags, business_terms (case-insensitive)\n- Filtering by asset_type, owner, tag",
+        "operationId": "list_assets_api_v1_assets_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search query (case-insensitive substring match across display_name, description, tags, business_terms)",
+              "title": "Q"
+            },
+            "description": "Search query (case-insensitive substring match across display_name, description, tags, business_terms)"
+          },
+          {
+            "name": "asset_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by asset type",
+              "title": "Asset Type"
+            },
+            "description": "Filter by asset type"
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by owner",
+              "title": "Owner"
+            },
+            "description": "Filter by owner"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by tag",
+              "title": "Tag"
+            },
+            "description": "Filter by tag"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetSummary"
+                  },
+                  "title": "Response List Assets Api V1 Assets Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{asset_id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get Asset Detail",
+        "description": "Get detailed asset information including schema, business terms, and governance rules.",
+        "operationId": "get_asset_detail_api_v1_assets__asset_id__get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{asset_id}/signals": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get Asset Quality Signals",
+        "description": "Get quality signal baseline and recent observations for an asset.\n\nReturns:\n    JSON with asset_id, baseline (QualitySignalBaseline), recent_observations (list)",
+        "operationId": "get_asset_quality_signals_api_v1_assets__asset_id__signals_get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/ingest": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Ingest Metadata",
+        "description": "Ingest a data asset with optional lineage edges and quality baseline.\n\nAutomated governance checks (always creates 'pending' findings):\n- PII Classification: If column names contain sensitive indicators (email, phone, ssn, card, password, address)\n  and sensitivity is not already 'restricted'\n- Ownership Gap: If owner is blank, 'TBD', or 'Unassigned'\n\nReturns:\n    MetadataIngestResponse with status, edges_added, baseline_saved, and auto_generated_finding_ids",
+        "operationId": "ingest_metadata_api_v1_assets_ingest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataIngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataIngestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lineage": {
+      "get": {
+        "tags": [
+          "Lineage"
+        ],
+        "summary": "Get Full Estate Lineage",
+        "description": "Get complete lineage graph for the entire data estate.\n\nReturns all nodes and edges with root_asset_id=\"\" indicating full estate view.",
+        "operationId": "get_full_estate_lineage_api_v1_lineage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineageGraphResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lineage/{asset_id}": {
+      "get": {
+        "tags": [
+          "Lineage"
+        ],
+        "summary": "Get Asset Lineage",
+        "description": "Get lineage graph for a specific asset with configurable depth.\n\nUses BFS traversal to explore upstream and downstream dependencies up to specified depths.",
+        "operationId": "get_asset_lineage_api_v1_lineage__asset_id__get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "depth_upstream",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 0,
+              "description": "Number of upstream hops to traverse",
+              "default": 2,
+              "title": "Depth Upstream"
+            },
+            "description": "Number of upstream hops to traverse"
+          },
+          {
+            "name": "depth_downstream",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 0,
+              "description": "Number of downstream hops to traverse",
+              "default": 2,
+              "title": "Depth Downstream"
+            },
+            "description": "Number of downstream hops to traverse"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineageGraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/observability/anomalies": {
+      "get": {
+        "tags": [
+          "Observability"
+        ],
+        "summary": "Detect All Anomalies",
+        "description": "Detect anomalies across all assets (or specific asset if filtered).\n\nRuns anomaly detection by comparing recent observations against baselines.",
+        "operationId": "detect_all_anomalies_api_v1_observability_anomalies_get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by specific asset ID",
+              "title": "Asset Id"
+            },
+            "description": "Filter by specific asset ID"
+          },
+          {
+            "name": "anomalous_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Return only anomalous signals",
+              "default": false,
+              "title": "Anomalous Only"
+            },
+            "description": "Return only anomalous signals"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnomalyResult"
+                  },
+                  "title": "Response Detect All Anomalies Api V1 Observability Anomalies Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/inject": {
+      "post": {
+        "tags": [
+          "Incidents & Diagnosis"
+        ],
+        "summary": "Inject Incident",
+        "description": "Inject a simulated incident scenario.\n\nReturns:\n    JSON with incident, diagnosis, and created_finding_id",
+        "operationId": "inject_incident_api_v1_incidents_inject_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InjectIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "tags": [
+          "Incidents & Diagnosis"
+        ],
+        "summary": "List Active Incidents",
+        "description": "List all active incidents.",
+        "operationId": "list_active_incidents_api_v1_incidents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActiveIncident"
+                  },
+                  "type": "array",
+                  "title": "Response List Active Incidents Api V1 Incidents Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/diagnosis": {
+      "get": {
+        "tags": [
+          "Incidents & Diagnosis"
+        ],
+        "summary": "Get Incident Diagnosis",
+        "description": "Get diagnosis for a specific incident.",
+        "operationId": "get_incident_diagnosis_api_v1_incidents__incident_id__diagnosis_get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/reset": {
+      "post": {
+        "tags": [
+          "Incidents & Diagnosis"
+        ],
+        "summary": "Reset All State",
+        "description": "Reset all data to healthy baseline state.\n\nClears all incidents, restores healthy observations, and resets to initial findings.",
+        "operationId": "reset_all_state_api_v1_incidents_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trust/{asset_id}": {
+      "get": {
+        "tags": [
+          "Trust Assessment"
+        ],
+        "summary": "Assess Trust",
+        "description": "Assess purpose-aware trust score for an asset.\n\nTrust score is parameterized by intended_use with different dimension weights:\n- executive_financial_reporting: High weight on freshness and governance\n- ml_model_training: High weight on quality and lineage\n- internal_exploratory_analysis: Balanced weights, more tolerant",
+        "operationId": "assess_trust_api_v1_trust__asset_id__get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "intended_use",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/IntendedUse",
+              "description": "Intended use case for trust assessment",
+              "default": "executive_financial_reporting"
+            },
+            "description": "Intended use case for trust assessment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustAssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trust/{asset_id}/compare": {
+      "get": {
+        "tags": [
+          "Trust Assessment"
+        ],
+        "summary": "Compare Trust Across Purposes",
+        "description": "Compare trust assessments across all intended use cases.\n\nReturns trust scores for executive_financial_reporting, ml_model_training,\nand internal_exploratory_analysis side-by-side for Trust UI comparison.",
+        "operationId": "compare_trust_across_purposes_api_v1_trust__asset_id__compare_get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrustAssessmentResponse"
+                  },
+                  "title": "Response Compare Trust Across Purposes Api V1 Trust  Asset Id  Compare Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/governance/findings": {
+      "get": {
+        "tags": [
+          "Governance & Audit"
+        ],
+        "summary": "List Findings",
+        "description": "List governance findings with optional filters.\n\nReturns all findings matching the filter criteria.",
+        "operationId": "list_findings_api_v1_governance_findings_get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by asset ID",
+              "title": "Asset Id"
+            },
+            "description": "Filter by asset ID"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FindingStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by finding status",
+              "title": "Status"
+            },
+            "description": "Filter by finding status"
+          },
+          {
+            "name": "finding_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by finding type",
+              "title": "Finding Type"
+            },
+            "description": "Filter by finding type"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestedFinding"
+                  },
+                  "title": "Response List Findings Api V1 Governance Findings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/governance/findings/{finding_id}": {
+      "get": {
+        "tags": [
+          "Governance & Audit"
+        ],
+        "summary": "Get Finding",
+        "description": "Get a specific governance finding by ID.",
+        "operationId": "get_finding_api_v1_governance_findings__finding_id__get",
+        "parameters": [
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finding Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestedFinding"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/governance/findings/{finding_id}/review": {
+      "post": {
+        "tags": [
+          "Governance & Audit"
+        ],
+        "summary": "Review Finding",
+        "description": "Submit human review decision for a governance finding.\n\nValidates:\n- Decision cannot be 'pending' (must be approved, rejected, or needs_review)\n- Reviewer name must be non-empty (min_length=1)\n- Review note must be non-empty (min_length=1)\n\nReturns:\n    GovernanceReviewRecord with updated status and review metadata",
+        "operationId": "review_finding_api_v1_governance_findings__finding_id__review_post",
+        "parameters": [
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finding Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernanceReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceReviewRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/governance/audit-log": {
+      "get": {
+        "tags": [
+          "Governance & Audit"
+        ],
+        "summary": "Get Audit Log",
+        "description": "Get governance audit log entries with rich filtering.\n\nReturns entries ordered newest-first (by timestamp descending).\n\nExample actions: 'incident_injected', 'finding_created', 'finding_reviewed', 'asset_ingested'",
+        "operationId": "get_audit_log_api_v1_governance_audit_log_get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by asset ID",
+              "title": "Asset Id"
+            },
+            "description": "Filter by asset ID"
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by action type (exact match)",
+              "title": "Action"
+            },
+            "description": "Filter by action type (exact match)"
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by actor name (case-insensitive substring)",
+              "title": "Actor"
+            },
+            "description": "Filter by actor name (case-insensitive substring)"
+          },
+          {
+            "name": "finding_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by finding ID",
+              "title": "Finding Id"
+            },
+            "description": "Filter by finding ID"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Maximum entries to return",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Maximum entries to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLogEntry"
+                  },
+                  "title": "Response Get Audit Log Api V1 Governance Audit Log Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health Check",
+        "description": "Health check endpoint.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActiveIncident": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id",
+            "description": "Unique incident identifier"
+          },
+          "incident_type": {
+            "$ref": "#/components/schemas/IncidentType",
+            "description": "Type of incident"
+          },
+          "target_asset_id": {
+            "type": "string",
+            "title": "Target Asset Id",
+            "description": "Asset where incident originated"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Incident description"
+          },
+          "injected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Injected At",
+            "description": "Incident injection timestamp (UTC)"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At",
+            "description": "Incident resolution timestamp (UTC)"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "Whether incident is currently active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "incident_type",
+          "target_asset_id",
+          "description",
+          "injected_at"
+        ],
+        "title": "ActiveIncident",
+        "description": "An active incident in the system."
+      },
+      "AnomalyResult": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Unique asset identifier"
+          },
+          "signal_type": {
+            "type": "string",
+            "title": "Signal Type",
+            "description": "Type of signal: freshness, volume, schema, quality"
+          },
+          "is_anomalous": {
+            "type": "boolean",
+            "title": "Is Anomalous",
+            "description": "Whether an anomaly was detected"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "Anomaly severity: info, warning, critical"
+          },
+          "expected_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Value",
+            "description": "Expected value or range (human-readable)"
+          },
+          "observed_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Value",
+            "description": "Observed value (human-readable)"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation",
+            "description": "Human-readable explanation of the anomaly"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At",
+            "description": "Anomaly detection timestamp (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "signal_type",
+          "is_anomalous",
+          "severity",
+          "explanation",
+          "detected_at"
+        ],
+        "title": "AnomalyResult",
+        "description": "Anomaly detection result for a specific signal."
+      },
+      "AssetDetail": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Unique asset identifier"
+          },
+          "asset_type": {
+            "type": "string",
+            "title": "Asset Type",
+            "description": "Asset type: table, view, file, stream"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "Human-readable display name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Asset description"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner",
+            "description": "Asset owner or team"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Classification tags"
+          },
+          "schema_columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSchema"
+            },
+            "type": "array",
+            "title": "Schema Columns",
+            "description": "Column schemas"
+          },
+          "business_terms": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessTerm"
+            },
+            "type": "array",
+            "title": "Business Terms",
+            "description": "Linked business terms"
+          },
+          "governance_rules": {
+            "items": {
+              "$ref": "#/components/schemas/GovernanceRule"
+            },
+            "type": "array",
+            "title": "Governance Rules",
+            "description": "Applied governance rules"
+          },
+          "sensitivity_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensitivity Level",
+            "description": "Data sensitivity: public, internal, confidential, restricted"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Asset creation timestamp (UTC)"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "Last metadata update timestamp (UTC)"
+          },
+          "last_accessed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Accessed At",
+            "description": "Last access timestamp (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "asset_type",
+          "display_name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AssetDetail",
+        "description": "Complete data asset details including schema and governance."
+      },
+      "AssetSummary": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Unique asset identifier (e.g., warehouse.orders)"
+          },
+          "asset_type": {
+            "type": "string",
+            "title": "Asset Type",
+            "description": "Asset type: table, view, file, stream"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "Human-readable display name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Asset description"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner",
+            "description": "Asset owner or team"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Classification tags"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Asset creation timestamp (UTC)"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "Last metadata update timestamp (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "asset_type",
+          "display_name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AssetSummary",
+        "description": "Lightweight data asset summary for list views."
+      },
+      "AuditLogEntry": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "title": "Entry Id",
+            "description": "Unique audit log entry identifier"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "Action taken: finding_created, finding_reviewed, rule_updated"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor",
+            "description": "Who performed the action"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id",
+            "description": "Related asset identifier (if applicable)"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id",
+            "description": "Related finding identifier (if applicable)"
+          },
+          "details": {
+            "type": "string",
+            "title": "Details",
+            "description": "Human-readable description of the action"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "Action timestamp (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "action",
+          "actor",
+          "details",
+          "timestamp"
+        ],
+        "title": "AuditLogEntry",
+        "description": "Governance audit log entry for compliance tracking."
+      },
+      "BusinessTerm": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "title": "Term",
+            "description": "Business term name"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition",
+            "description": "Term definition"
+          },
+          "steward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steward",
+            "description": "Data steward responsible for this term"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term",
+          "definition"
+        ],
+        "title": "BusinessTerm",
+        "description": "Business glossary term linked to an asset."
+      },
+      "ColumnSchema": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Column name"
+          },
+          "data_type": {
+            "type": "string",
+            "title": "Data Type",
+            "description": "Data type (e.g., VARCHAR, INTEGER, TIMESTAMP)"
+          },
+          "is_nullable": {
+            "type": "boolean",
+            "title": "Is Nullable",
+            "description": "Whether column allows NULL values",
+            "default": true
+          },
+          "is_primary_key": {
+            "type": "boolean",
+            "title": "Is Primary Key",
+            "description": "Whether column is part of primary key",
+            "default": false
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Column description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "data_type"
+        ],
+        "title": "ColumnSchema",
+        "description": "Column metadata within a data asset."
+      },
+      "DiagnosisResponse": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id",
+            "description": "Incident being diagnosed"
+          },
+          "incident_type": {
+            "$ref": "#/components/schemas/IncidentType",
+            "description": "Type of incident"
+          },
+          "target_asset_id": {
+            "type": "string",
+            "title": "Target Asset Id",
+            "description": "Asset where incident originated"
+          },
+          "root_cause_candidates": {
+            "items": {
+              "$ref": "#/components/schemas/RootCauseCandidate"
+            },
+            "type": "array",
+            "title": "Root Cause Candidates",
+            "description": "Ranked list of potential root causes with evidence"
+          },
+          "impacted_assets": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactedAsset"
+            },
+            "type": "array",
+            "title": "Impacted Assets",
+            "description": "Assets impacted by this incident (direct + downstream)"
+          },
+          "diagnosed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Diagnosed At",
+            "description": "Diagnosis timestamp (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "incident_type",
+          "target_asset_id",
+          "root_cause_candidates",
+          "impacted_assets",
+          "diagnosed_at"
+        ],
+        "title": "DiagnosisResponse",
+        "description": "Complete diagnosis response including root causes and impact propagation."
+      },
+      "FindingStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected",
+          "needs_review"
+        ],
+        "title": "FindingStatus",
+        "description": "Status of a governance finding requiring human review."
+      },
+      "GovernanceReviewRecord": {
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "title": "Finding Id",
+            "description": "Finding identifier"
+          },
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Related asset identifier"
+          },
+          "finding_type": {
+            "type": "string",
+            "title": "Finding Type",
+            "description": "Type of finding"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Finding title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FindingStatus",
+            "description": "Current status after review"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At",
+            "description": "Review timestamp (UTC)"
+          },
+          "reviewed_by": {
+            "type": "string",
+            "title": "Reviewed By",
+            "description": "Reviewer name"
+          },
+          "review_note": {
+            "type": "string",
+            "title": "Review Note",
+            "description": "Reviewer's decision note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "asset_id",
+          "finding_type",
+          "title",
+          "status",
+          "reviewed_at",
+          "reviewed_by",
+          "review_note"
+        ],
+        "title": "GovernanceReviewRecord",
+        "description": "Complete governance review record after human decision."
+      },
+      "GovernanceReviewRequest": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/FindingStatus",
+            "description": "Review decision: approved, rejected, needs_review"
+          },
+          "reviewer_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reviewer Name",
+            "description": "Name of the reviewer (must be non-empty)"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Note",
+            "description": "Explanation for the decision (must be non-empty)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "reviewer_name",
+          "note"
+        ],
+        "title": "GovernanceReviewRequest",
+        "description": "Request to review a governance finding (human decision)."
+      },
+      "GovernanceRule": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id",
+            "description": "Unique rule identifier"
+          },
+          "rule_type": {
+            "type": "string",
+            "title": "Rule Type",
+            "description": "Type of rule (e.g., retention, encryption, masking)"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Rule description"
+          },
+          "is_compliant": {
+            "type": "boolean",
+            "title": "Is Compliant",
+            "description": "Current compliance status",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "rule_type",
+          "description"
+        ],
+        "title": "GovernanceRule",
+        "description": "Governance policy rule applied to an asset."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ImpactedAsset": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Impacted asset identifier"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "Human-readable asset name"
+          },
+          "impact_type": {
+            "type": "string",
+            "title": "Impact Type",
+            "description": "Type of impact: direct, indirect_downstream"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "Impact severity: low, medium, high, critical"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation",
+            "description": "How this asset is impacted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "display_name",
+          "impact_type",
+          "severity",
+          "explanation"
+        ],
+        "title": "ImpactedAsset",
+        "description": "An asset impacted by an incident (direct or indirect)."
+      },
+      "IncidentType": {
+        "type": "string",
+        "enum": [
+          "upstream_staleness",
+          "volume_drop",
+          "schema_drift"
+        ],
+        "title": "IncidentType",
+        "description": "Types of incidents that can be injected."
+      },
+      "InjectIncidentRequest": {
+        "properties": {
+          "incident_type": {
+            "$ref": "#/components/schemas/IncidentType",
+            "description": "Type of incident to inject"
+          },
+          "target_asset_id": {
+            "type": "string",
+            "title": "Target Asset Id",
+            "description": "Asset where incident originates"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Human-readable incident description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_type",
+          "target_asset_id",
+          "description"
+        ],
+        "title": "InjectIncidentRequest",
+        "description": "Request to inject a simulated incident."
+      },
+      "IntendedUse": {
+        "type": "string",
+        "enum": [
+          "executive_financial_reporting",
+          "ml_model_training",
+          "internal_exploratory_analysis"
+        ],
+        "title": "IntendedUse",
+        "description": "Intended use case for trust assessment."
+      },
+      "LineageEdge": {
+        "properties": {
+          "from_asset_id": {
+            "type": "string",
+            "title": "From Asset Id",
+            "description": "Source asset identifier (upstream)"
+          },
+          "to_asset_id": {
+            "type": "string",
+            "title": "To Asset Id",
+            "description": "Target asset identifier (downstream)"
+          },
+          "pipeline_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline Name",
+            "description": "ETL/pipeline job name creating this dependency"
+          },
+          "pipeline_schedule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline Schedule",
+            "description": "Pipeline schedule (e.g., '0 2 * * *' for daily at 2am)"
+          },
+          "last_run_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Status",
+            "description": "Last pipeline run status: success, failed, running"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At",
+            "description": "Last pipeline run timestamp (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_asset_id",
+          "to_asset_id"
+        ],
+        "title": "LineageEdge",
+        "description": "Edge in the lineage graph representing a dependency."
+      },
+      "LineageGraphResponse": {
+        "properties": {
+          "root_asset_id": {
+            "type": "string",
+            "title": "Root Asset Id",
+            "description": "Asset ID for which lineage was requested"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/LineageNode"
+            },
+            "type": "array",
+            "title": "Nodes",
+            "description": "All nodes in the lineage graph"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/LineageEdge"
+            },
+            "type": "array",
+            "title": "Edges",
+            "description": "All edges (dependencies) in the lineage graph"
+          },
+          "depth_upstream": {
+            "type": "integer",
+            "title": "Depth Upstream",
+            "description": "Number of upstream hops traversed",
+            "default": 0
+          },
+          "depth_downstream": {
+            "type": "integer",
+            "title": "Depth Downstream",
+            "description": "Number of downstream hops traversed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "root_asset_id",
+          "nodes",
+          "edges"
+        ],
+        "title": "LineageGraphResponse",
+        "description": "Complete lineage graph for a given asset."
+      },
+      "LineageNode": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Unique asset identifier"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "Human-readable display name"
+          },
+          "asset_type": {
+            "type": "string",
+            "title": "Asset Type",
+            "description": "Asset type: table, view, file, stream"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner",
+            "description": "Asset owner or team"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "display_name",
+          "asset_type"
+        ],
+        "title": "LineageNode",
+        "description": "Node in the lineage graph representing a data asset."
+      },
+      "MetadataIngestRequest": {
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/AssetDetail",
+            "description": "Asset to ingest (create or update)"
+          },
+          "upstream_edges": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Upstream Edges",
+            "description": "Upstream lineage edges (from_asset_id, pipeline_name, etc.)"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline",
+            "description": "Quality signal baseline (optional)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset"
+        ],
+        "title": "MetadataIngestRequest",
+        "description": "Request to ingest a data asset with optional lineage and baseline."
+      },
+      "MetadataIngestResponse": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Ingested asset ID"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Ingestion status: 'created' or 'updated'"
+          },
+          "edges_added": {
+            "type": "integer",
+            "title": "Edges Added",
+            "description": "Number of lineage edges added",
+            "default": 0
+          },
+          "baseline_saved": {
+            "type": "boolean",
+            "title": "Baseline Saved",
+            "description": "Whether baseline was saved",
+            "default": false
+          },
+          "auto_generated_finding_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Auto Generated Finding Ids",
+            "description": "Auto-generated pending finding IDs (PII, ownership gaps, etc.)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "status"
+        ],
+        "title": "MetadataIngestResponse",
+        "description": "Response after ingesting metadata."
+      },
+      "RootCauseCandidate": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Asset identified as potential root cause"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "Human-readable asset name"
+          },
+          "plausibility_rank": {
+            "type": "integer",
+            "title": "Plausibility Rank",
+            "description": "Rank by plausibility (1 = most plausible)"
+          },
+          "confidence_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence Score",
+            "description": "Confidence score (0.0 to 1.0)"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "description": "Explicit evidence items supporting this root cause"
+          },
+          "uncertainty_note": {
+            "type": "string",
+            "title": "Uncertainty Note",
+            "description": "Explicit statement that this is plausible, not definitive proof"
+          },
+          "reasoning": {
+            "type": "string",
+            "title": "Reasoning",
+            "description": "Human-readable explanation of why this is a candidate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "display_name",
+          "plausibility_rank",
+          "confidence_score",
+          "evidence",
+          "uncertainty_note",
+          "reasoning"
+        ],
+        "title": "RootCauseCandidate",
+        "description": "A candidate root cause with evidence and uncertainty."
+      },
+      "SuggestedFinding": {
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "title": "Finding Id",
+            "description": "Unique finding identifier"
+          },
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Asset this finding relates to"
+          },
+          "finding_type": {
+            "type": "string",
+            "title": "Finding Type",
+            "description": "Type of finding: quality_alert, ownership_gap, pii_classification, semantic_tag"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "Finding severity: info, warning, critical"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Short finding title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Detailed finding description"
+          },
+          "suggested_action": {
+            "type": "string",
+            "title": "Suggested Action",
+            "description": "AI-suggested remediation action"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FindingStatus",
+            "description": "Always starts as 'pending', requires human review",
+            "default": "pending"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At",
+            "description": "Finding detection timestamp (UTC)"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At",
+            "description": "Human review timestamp (UTC)"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By",
+            "description": "Reviewer name"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note",
+            "description": "Reviewer's decision note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "asset_id",
+          "finding_type",
+          "severity",
+          "title",
+          "description",
+          "suggested_action",
+          "detected_at"
+        ],
+        "title": "SuggestedFinding",
+        "description": "AI-suggested governance finding requiring human review."
+      },
+      "TrustAssessmentResponse": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Asset being assessed"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "Human-readable asset name"
+          },
+          "intended_use": {
+            "$ref": "#/components/schemas/IntendedUse",
+            "description": "Intended use case parameterizing the assessment"
+          },
+          "trust_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Trust Score",
+            "description": "Overall trust score (0.0 to 1.0)"
+          },
+          "dimensions": {
+            "$ref": "#/components/schemas/TrustDimensionScore",
+            "description": "Breakdown of contributing dimension scores"
+          },
+          "active_incidents_count": {
+            "type": "integer",
+            "title": "Active Incidents Count",
+            "description": "Number of active incidents affecting this asset",
+            "default": 0
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation",
+            "description": "Human-readable explanation of trust score, including how incidents affect it"
+          },
+          "trust_score_before_incidents": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust Score Before Incidents",
+            "description": "Trust score if incidents were resolved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "display_name",
+          "intended_use",
+          "trust_score",
+          "dimensions",
+          "explanation"
+        ],
+        "title": "TrustAssessmentResponse",
+        "description": "Complete trust assessment response with dimension breakdown."
+      },
+      "TrustDimensionScore": {
+        "properties": {
+          "freshness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Freshness",
+            "description": "Freshness dimension score (0.0 to 1.0)"
+          },
+          "quality": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Quality",
+            "description": "Quality dimension score (0.0 to 1.0)"
+          },
+          "lineage_provenance": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Lineage Provenance",
+            "description": "Lineage/provenance dimension score (0.0 to 1.0)"
+          },
+          "governance_status": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Governance Status",
+            "description": "Governance compliance dimension score (0.0 to 1.0)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "freshness",
+          "quality",
+          "lineage_provenance",
+          "governance_status"
+        ],
+        "title": "TrustDimensionScore",
+        "description": "Individual dimension contributing to trust score."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
