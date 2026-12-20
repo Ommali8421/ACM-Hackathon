@@ -11,7 +11,7 @@ with:
 
 The function signatures and return types must match app.ml.interface.py exactly.
 """
-from app.ml.fallback_engine import (
+from app.ml.subrav_engine import (
     detect_anomalies,
     rank_root_causes,
     propagate_downstream_impact,

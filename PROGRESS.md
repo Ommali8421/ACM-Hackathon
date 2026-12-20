@@ -85,7 +85,7 @@
 | Contract | Owner | Status | Location |
 |----------|-------|--------|----------|
 | **Database Schema & Repository** | Neel | 📝 Spec Ready | `backend/docs/DB_CONTRACT_FOR_NEEL.md` |
-| **ML/Analytics Interface** | Subrav | 📝 Spec Ready | `backend/docs/ML_CONTRACT_FOR_SUBRAV.md` |
+| **ML/Analytics Interface** | Subrav | ✅ Complete | `backend/app/ml/subrav_engine.py`, `backend/app/ml/interface.py` |
 | **API Contracts (OpenAPI)** | Ajit | ✅ Complete | `backend/docs/openapi.json`, `/docs` |
 
 Legend:
@@ -214,4 +214,16 @@ Legend:
 
 ---
 
-**Current Status:** Step 7 ✅ READY FOR VERIFICATION | Om's standalone backend 100% complete (Must-Haves + Stretch Goals)
+**Current Status:** Step 7 ✅ READY FOR VERIFICATION | Om's standalone backend 100% complete (Must-Haves + Stretch Goals) | Subrav's ML/Analytics engine 100% complete
+
+### 2026-12-20 19:05 IST — Subrav ML & Analytics Implementation Complete
+
+**Deliverables:**
+- ✅ Implemented `backend/app/ml/subrav_engine.py` using pure Python + `numpy`, `pandas`, and `scikit-learn`:
+  - `detect_anomalies`: chronological sorting, baseline thresholds, robust MAD z-score, schema rename detection, zero-null policy checks, and `IsolationForest` multivariate outlier scoring (`>= 6` observations)
+  - `rank_root_causes`: DAG BFS traversal, causal-origin vs downstream-symptom scoring, incident-type signal alignment, pipeline failure weighting, capped confidence (`<= 0.95`), explicit evidence, and mandatory `uncertainty_note`
+  - `propagate_downstream_impact`: shortest-path BFS downstream impact with `direct`/`indirect_downstream` classification and dashboard/report `critical` escalation
+  - `evaluate_trust_for_purpose`: 4-dimension explainable scoring with smooth exponential freshness decay, purpose-aware weights, incident sensitivity multipliers, and `trust_score_before_incidents`
+- ✅ Wired `backend/app/ml/interface.py` and `backend/app/ml/engine.py` to `subrav_engine.py`
+- ✅ Added unit tests in `backend/tests/test_ml_engine.py` (6 tests covering all 4 functions and edge cases)
+- ✅ Verified full test suite (`pytest tests -v`: 55/55 passed) and 5-stage demo rehearsal (`scripts/demo_rehearsal.py`)

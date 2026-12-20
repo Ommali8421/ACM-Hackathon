@@ -14,6 +14,7 @@ from app.schemas.observability import QualitySignalBaseline, QualitySignalObserv
 from app.schemas.incident import IncidentType, RootCauseCandidate, ImpactedAsset
 from app.schemas.lineage import LineageGraphResponse
 from app.schemas.trust import IntendedUse, TrustAssessmentResponse
+from app.ml import subrav_engine as _impl
 
 
 def detect_anomalies(
@@ -39,7 +40,7 @@ def detect_anomalies(
         - Compare null_rate vs expected_null_rate_max
         - Return AnomalyResult for each detected issue with severity (info, warning, critical)
     """
-    raise NotImplementedError("Subrav to implement anomaly detection logic")
+    return _impl.detect_anomalies(asset_id, baseline, recent_observations)
 
 
 def rank_root_causes(
@@ -75,7 +76,14 @@ def rank_root_causes(
         - evidence: list[str] with 2+ explicit evidence items
         - uncertainty_note: str stating this is plausible, not definitive
     """
-    raise NotImplementedError("Subrav to implement RCA ranking logic")
+    return _impl.rank_root_causes(
+        incident_id,
+        incident_type,
+        target_asset_id,
+        lineage_graph,
+        baselines,
+        recent_observations,
+    )
 
 
 def propagate_downstream_impact(
@@ -101,7 +109,7 @@ def propagate_downstream_impact(
         - Indirect impact: further downstream (severity degrades with distance)
         - Generate explanation for each impacted asset
     """
-    raise NotImplementedError("Subrav to implement downstream impact propagation logic")
+    return _impl.propagate_downstream_impact(target_asset_id, incident_type, lineage_graph)
 
 
 def evaluate_trust_for_purpose(
@@ -151,4 +159,11 @@ def evaluate_trust_for_purpose(
         - dimensions: TrustDimensionScore with all 4 dimension scores
         - explanation: str explaining score and incident impact
     """
-    raise NotImplementedError("Subrav to implement purpose-aware trust scoring logic")
+    return _impl.evaluate_trust_for_purpose(
+        asset_id,
+        intended_use,
+        baseline,
+        recent_observations,
+        active_incidents_count,
+        governance_compliance_score,
+    )
