@@ -1,17 +1,17 @@
-"""ML/Analytics engine entry point.
+"""ML/Analytics engine entry point (thin adapter to top-level `ML/` package).
 
-This module imports and re-exports the analytics functions.
-Currently uses fallback_engine.py for deterministic rule-based logic.
-
-HANDOFF NOTE FOR SUBRAV:
-When your statistical implementations are ready, replace the imports below:
-  from app.ml.fallback_engine import ...
-with:
-  from app.ml.subrav_engine import ...
-
-The function signatures and return types must match app.ml.interface.py exactly.
+All ML/analytics logic lives in the top-level `ML/` folder (`ML/subrav_engine.py`).
+This module re-exports those functions so FastAPI routes and services keep
+importing `app.ml.engine` unchanged.
 """
-from app.ml.subrav_engine import (
+from pathlib import Path
+import sys
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[3])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from ML.subrav_engine import (  # noqa: E402
     detect_anomalies,
     rank_root_causes,
     propagate_downstream_impact,

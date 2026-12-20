@@ -85,7 +85,7 @@
 | Contract | Owner | Status | Location |
 |----------|-------|--------|----------|
 | **Database Schema & Repository** | Neel | 📝 Spec Ready | `backend/docs/DB_CONTRACT_FOR_NEEL.md` |
-| **ML/Analytics Interface** | Subrav | ✅ Complete | `backend/app/ml/subrav_engine.py`, `backend/app/ml/interface.py` |
+| **ML/Analytics Interface** | Subrav | ✅ Complete | `ML/`, `backend/app/ml/engine.py`, `backend/app/ml/interface.py` |
 | **API Contracts (OpenAPI)** | Ajit | ✅ Complete | `backend/docs/openapi.json`, `/docs` |
 
 Legend:

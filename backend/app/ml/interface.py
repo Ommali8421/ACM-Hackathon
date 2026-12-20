@@ -10,11 +10,19 @@ IMPLEMENTATION NOTES FOR SUBRAV:
 - Implement statistical/ML logic for anomaly detection, RCA ranking, impact propagation, trust scoring
 - See backend/docs/ML_CONTRACT_FOR_SUBRAV.md for detailed specifications and sample I/O
 """
+from pathlib import Path
+import sys
+
 from app.schemas.observability import QualitySignalBaseline, QualitySignalObservation, AnomalyResult
 from app.schemas.incident import IncidentType, RootCauseCandidate, ImpactedAsset
 from app.schemas.lineage import LineageGraphResponse
 from app.schemas.trust import IntendedUse, TrustAssessmentResponse
-from app.ml import subrav_engine as _impl
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[3])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from ML import subrav_engine as _impl  # noqa: E402
 
 
 def detect_anomalies(
