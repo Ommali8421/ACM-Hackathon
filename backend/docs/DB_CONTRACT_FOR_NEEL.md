@@ -2,12 +2,14 @@
 
 ## Overview
 
-This document specifies the exact database schema and Repository implementation requirements for the SQL backend (`STORAGE_BACKEND=sql`).
+This document specifies the database schema and Repository implementation requirements for the SQL backend (`STORAGE_BACKEND=sql`).
+
+> **Canonical Schema Notice:** Use the **13-table `ACM_Schema_2` mapping guide** below (Section: *Neel's ACM_Schema_2 → BaseRepository Mapping Guide*) as the source of truth when writing SQLAlchemy models and DDL. The initial 11-table table list immediately below is kept for legacy reference only.
 
 **Your Responsibility:**
-- Design SQLAlchemy ORM models matching the schemas below
-- Implement `SqlRepository` class inheriting from `BaseRepository` (defined in `backend/app/repositories/base.py`)
-- Configure `STORAGE_BACKEND=sql` environment variable wiring
+- Design SQLAlchemy ORM models matching the 13-table `ACM_Schema_2` schema
+- Implement `SQLRepository` (inheriting from `BaseRepository` in `backend/app/repositories/base.py`, **25 `async def` abstract methods**)
+- Configure `STORAGE_BACKEND=sql` environment variable wiring in `backend/app/dependencies.py`
 - Set up Alembic migrations
 - Configure Docker/docker-compose for PostgreSQL or SQLite
 
@@ -17,7 +19,7 @@ This document specifies the exact database schema and Repository implementation 
 
 ---
 
-## Table Schemas
+## Legacy Reference Table List (11 Tables — Superseded by ACM_Schema_2 Below)
 
 ### 1. `data_assets`
 
@@ -745,7 +747,7 @@ class SqlRepository(BaseRepository):
 ```
 
 **Key Methods to Implement:**
-- All methods from `BaseRepository` (see `backend/app/repositories/base.py`)
+- All **25 `async def` abstract methods** from `BaseRepository` (see `backend/app/repositories/base.py`)
 - Use Pydantic's `model_validate()` to convert ORM models to Pydantic schemas
 - Use `ConfigDict(from_attributes=True)` in schemas for ORM compatibility
 
@@ -776,18 +778,26 @@ def get_db():
 
 ### Step 4: Wire Up Dependency Injection
 
-Create `backend/app/dependencies.py`:
+Update `backend/app/dependencies.py` (which currently raises `NotImplementedError` for `STORAGE_BACKEND=sql`):
 
 ```python
 from app.config import settings
 from app.repositories.base import BaseRepository
-from app.repositories.memory_repository import MemoryRepository  # Om implements
+from app.repositories.memory import InMemoryRepository
 from app.repositories.sql_repository import SqlRepository  # You implement
 from app.db.session import get_db
 
+_memory_repo: InMemoryRepository | None = None
+
+def get_memory_repository() -> InMemoryRepository:
+    global _memory_repo
+    if _memory_repo is None:
+        _memory_repo = InMemoryRepository()
+    return _memory_repo
+
 def get_repository() -> BaseRepository:
     if settings.storage_backend == "memory":
-        return MemoryRepository()
+        return get_memory_repository()
     elif settings.storage_backend == "sql":
         db = next(get_db())
         return SqlRepository(db)
@@ -878,10 +888,10 @@ volumes:
 
 ## Handoff Checklist
 
-- [ ] SQLAlchemy ORM models created for all 11 tables
-- [ ] `SqlRepository` implements all `BaseRepository` methods
+- [ ] SQLAlchemy ORM models created for all 13 `ACM_Schema_2` tables (including the 5 column additions & 5 nullable FKs)
+- [ ] `SqlRepository` implements all 25 `async def` `BaseRepository` methods (including `ASSET_BASELINES` / `OBSERVATIONS` pivot logic)
 - [ ] Alembic migrations configured and tested
-- [ ] `STORAGE_BACKEND=sql` environment variable wiring works
+- [ ] `STORAGE_BACKEND=sql` environment variable wiring works in `backend/app/dependencies.py`
 - [ ] Docker/docker-compose configured for PostgreSQL
 - [ ] All routes work with both `memory` and `sql` backends
 - [ ] Unit tests for `SqlRepository` pass

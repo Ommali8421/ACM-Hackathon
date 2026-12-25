@@ -1,347 +1,243 @@
 # API Handoff Documentation
 
-**For:** Ajit (Frontend) and Neel (Database Implementation)  
-**Base URL:** `http://localhost:8000/api/v1`  
-**Interactive Docs:** `http://localhost:8000/docs` (Swagger UI)
+**For:** Ajit (Core Frontend) and Neel (Database & Governance/Trust UI)  
+**Base URL:** `http://localhost:8000` (API routes mounted under `/api/v1`)  
+**Interactive Docs:** `http://localhost:8000/docs` (Swagger UI) | `http://localhost:8000/redoc`  
+**OpenAPI 3.1 Schema:** `backend/docs/openapi.json` (`18` endpoints, `27` schemas)
+
+> **Setup note:** Install both `backend/requirements.txt` and `ML/requirements.txt` into `backend/.venv` before starting the server (`backend/app/ml/engine.py` imports `ML/subrav_engine.py`).
+>
+> **Frontend status:** Ajit's 5-stage React UI (`frontend/`, commit `79dd24a`) now consumes all endpoints below using types generated from `backend/docs/openapi.json` (`npm run gen:api`). See [`frontend/BACKEND_GAPS.md`](../../frontend/BACKEND_GAPS.md) for tracked API ergonomics items (e.g., `incident_id` FK on findings, explicit `response_model` on `/signals`, `/incidents/inject`, `/incidents/reset`, bulk trust endpoint). Gap #7 (stale handoff doc) is resolved here.
 
 ---
 
-## Quick Reference: All Endpoints
+## Complete Endpoint Reference (18 Endpoints)
 
-### 1. Catalog & Discovery
+### Health
 
-| Method | Endpoint | Purpose | Key Query Params |
-|--------|----------|---------|------------------|
-| GET | `/catalog/assets` | List all assets | `q` (search), `asset_type`, `owner`, `tags` |
-| GET | `/catalog/assets/{asset_id}` | Get asset detail | - |
-| GET | `/catalog/assets/{asset_id}/signals` | Get latest observability signals | - |
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `GET` | `/health` | Returns `status`, `timestamp`, `environment`, `storage_backend` |
 
-### 2. Lineage
+### 1. Discover — Catalog & Metadata Ingestion
 
-| Method | Endpoint | Purpose | Key Query Params |
-|--------|----------|---------|------------------|
-| GET | `/lineage/graph` | Full lineage graph (nodes + edges) | - |
-| GET | `/lineage/graph/{asset_id}` | Asset-centric subgraph | `max_hops` (default 2) |
+| Method | Endpoint | Purpose | Query Params / Body |
+|--------|----------|---------|---------------------|
+| `GET` | `/api/v1/assets` | List all assets (`list[AssetSummary]`) | `q` (search across name, description, tags, business terms), `asset_type`, `owner`, `tag` |
+| `GET` | `/api/v1/assets/{asset_id}` | Get full asset detail (`AssetDetail`) | — |
+| `GET` | `/api/v1/assets/{asset_id}/signals` | Get `baseline` + last 10 `recent_observations` | — |
+| `POST` | `/api/v1/assets/ingest` | Upsert asset, add upstream lineage edges, save baseline, auto-generate `pending` PII / ownership findings (`MetadataIngestResponse`) | Body: `MetadataIngestRequest` (`asset`, `upstream_edges`, `baseline`) |
 
-### 3. Observability
+### 2. Connect — Lineage
 
-| Method | Endpoint | Purpose | Key Query Params |
-|--------|----------|---------|------------------|
-| GET | `/observability/anomalies` | Detect anomalies across estate | `asset_id` (optional filter) |
+| Method | Endpoint | Purpose | Query Params |
+|--------|----------|---------|--------------|
+| `GET` | `/api/v1/lineage` | Full estate lineage graph (`root_asset_id: ""`) | — |
+| `GET` | `/api/v1/lineage/{asset_id}` | Asset-centric BFS subgraph (`LineageGraphResponse`) | `depth_upstream` (default `2`, `0–10`), `depth_downstream` (default `2`, `0–10`) |
 
-### 4. Incidents & Diagnosis
+### 3. Observe — Observability
 
-| Method | Endpoint | Purpose | Key Body Fields |
-|--------|----------|---------|-----------------|
-| POST | `/incidents/inject` | Simulate incident | `scenario`: `upstream_staleness`, `volume_drop`, `schema_drift`<br>`target_asset_id` |
-| GET | `/incidents/active` | List active incidents | - |
-| GET | `/incidents/{incident_id}/diagnosis` | Get RCA with evidence | - |
-| POST | `/incidents/reset` | Clear incidents, restore baselines | - |
+| Method | Endpoint | Purpose | Query Params |
+|--------|----------|---------|--------------|
+| `GET` | `/api/v1/observability/anomalies` | Detect freshness, volume, schema, and null-rate anomalies (`list[AnomalyResult]`) | `asset_id` (optional), `anomalous_only` (default `false`) |
 
-### 5. Trust Assessment
+### 4. Diagnose — Incidents & RCA
 
-| Method | Endpoint | Purpose | Key Query Params |
-|--------|----------|---------|------------------|
-| GET | `/trust/{asset_id}` | Evaluate trust score | `intended_use`: `executive_financial_reporting`, `ml_model_training`, `internal_exploratory_analysis` |
+| Method | Endpoint | Purpose | Body |
+|--------|----------|---------|------|
+| `POST` | `/api/v1/incidents/inject` | Inject deterministic incident, run diagnosis, create `pending` governance finding | `incident_type`: `upstream_staleness` \| `volume_drop` \| `schema_drift`<br>`target_asset_id`: e.g. `"raw_orders_db"`<br>`description`: non-empty string |
+| `GET` | `/api/v1/incidents` | List active incidents (`list[ActiveIncident]`) | — |
+| `GET` | `/api/v1/incidents/{incident_id}/diagnosis` | Retrieve stored `DiagnosisResponse` | — |
+| `POST` | `/api/v1/incidents/reset` | Clear incidents and re-seed healthy baseline estate | — |
 
-### 6. Governance
+### 5. Purpose-Aware Trust Assessment
 
-| Method | Endpoint | Purpose | Key Query Params |
-|--------|----------|---------|------------------|
-| GET | `/governance/findings` | List governance findings | `status`, `asset_id`, `finding_type` |
-| GET | `/governance/findings/{finding_id}` | Get finding detail | - |
-| POST | `/governance/findings/{finding_id}/review` | Submit human review | Body: `decision`, `reviewer_name`, `note` |
-| GET | `/governance/audit-log` | Audit trail | `asset_id` (optional filter) |
+| Method | Endpoint | Purpose | Query Params |
+|--------|----------|---------|--------------|
+| `GET` | `/api/v1/trust/{asset_id}` | Evaluate trust score for one use case (`TrustAssessmentResponse`) | `intended_use` (default `executive_financial_reporting`): `executive_financial_reporting` \| `ml_model_training` \| `internal_exploratory_analysis` |
+| `GET` | `/api/v1/trust/{asset_id}/compare` | Compare trust across all 3 intended uses (`list[TrustAssessmentResponse]`) | — |
+
+### 6. Review — Governance & Audit Trail
+
+| Method | Endpoint | Purpose | Query Params / Body |
+|--------|----------|---------|---------------------|
+| `GET` | `/api/v1/governance/findings` | List findings (`list[SuggestedFinding]`) | `asset_id`, `status` (`pending` \| `approved` \| `rejected` \| `needs_review`), `finding_type` |
+| `GET` | `/api/v1/governance/findings/{finding_id}` | Get finding detail (`SuggestedFinding`) | — |
+| `POST` | `/api/v1/governance/findings/{finding_id}/review` | Submit human review (`GovernanceReviewRecord`) | Body: `decision` (`approved` \| `rejected` \| `needs_review`), `reviewer_name` (non-empty), `note` (non-empty) |
+| `GET` | `/api/v1/governance/audit-log` | Newest-first audit trail (`list[AuditLogEntry]`) | `asset_id` (exact), `action` (exact), `actor` (case-insensitive substring), `finding_id` (exact), `limit` (default `100`, `1–1000`) |
 
 ---
 
-## Sample JSON Payloads
+## Sample JSON Payloads (Matching Actual Pydantic Schemas)
 
-### POST `/incidents/inject` - Upstream Staleness
+### Seeded Asset IDs
 
-```json
-{
-  "scenario": "upstream_staleness",
-  "target_asset_id": "warehouse.orders"
-}
-```
+`raw_orders_db` → `stg_order_events` → `fact_daily_revenue` → `exec_finance_dashboard` & `ml_churn_features`
 
-**Response:**
-
-```json
-{
-  "incident_id": "incident_0a1b2c3d",
-  "scenario": "upstream_staleness",
-  "target_asset_id": "warehouse.orders",
-  "injected_at": "2025-01-27T14:32:10.123456+00:00",
-  "status": "active"
-}
-```
-
-### GET `/incidents/{incident_id}/diagnosis`
-
-**Response:**
-
-```json
-{
-  "incident_id": "incident_0a1b2c3d",
-  "target_asset_id": "warehouse.orders",
-  "root_cause_candidates": [
-    {
-      "asset_id": "source.raw_orders_db",
-      "plausibility_rank": 1,
-      "confidence_score": 0.75,
-      "evidence": [
-        "Pipeline 'ingest_raw_orders' failed at 2025-01-27 06:14 UTC",
-        "Freshness anomaly: Last refresh timestamp 6 hours ago (expected: hourly)"
-      ],
-      "uncertainty_note": "This is a plausible evidence-supported explanation based on observed signals, not definitive proof of causality."
-    },
-    {
-      "asset_id": "warehouse.orders",
-      "plausibility_rank": 2,
-      "confidence_score": 0.50,
-      "evidence": [
-        "Freshness anomaly: Last refresh timestamp 6 hours ago (expected: hourly)"
-      ],
-      "uncertainty_note": "This is a plausible evidence-supported explanation based on observed signals, not definitive proof of causality."
-    }
-  ],
-  "downstream_impact": [
-    {
-      "asset_id": "staging.stg_order_events",
-      "impact_severity": "high",
-      "affected_dimensions": ["freshness", "quality"]
-    },
-    {
-      "asset_id": "mart.fact_daily_revenue",
-      "impact_severity": "critical",
-      "affected_dimensions": ["freshness", "quality"]
-    },
-    {
-      "asset_id": "dashboard.exec_finance_dashboard",
-      "impact_severity": "critical",
-      "affected_dimensions": ["freshness", "quality"]
-    }
-  ]
-}
-```
-
-### GET `/trust/{asset_id}?intended_use=executive_financial_reporting`
-
-**Response:**
-
-```json
-{
-  "asset_id": "dashboard.exec_finance_dashboard",
-  "trust_score": 0.42,
-  "intended_use": "executive_financial_reporting",
-  "dimensions": {
-    "freshness": 0.30,
-    "quality": 0.65,
-    "lineage_provenance": 0.85,
-    "governance_status": 0.90
-  },
-  "explanation": "Trust degraded due to active upstream staleness incident (warehouse.orders, 6h stale). Freshness dimension weighted heavily (35%) for executive financial reporting.",
-  "assessed_at": "2025-01-27T14:35:10.123456+00:00"
-}
-```
-
-### GET `/governance/findings?status=pending`
-
-**Response:**
-
-```json
-{
-  "findings": [
-    {
-      "finding_id": "finding_0001",
-      "asset_id": "mart.fact_daily_revenue",
-      "finding_type": "data_quality_alert",
-      "severity": "high",
-      "description": "Row count dropped 40% below baseline",
-      "status": "pending",
-      "detected_at": "2025-01-27T14:32:10.123456+00:00",
-      "reviewed_by": null,
-      "reviewed_at": null,
-      "review_note": null
-    }
-  ],
-  "total_count": 1
-}
-```
-
-### POST `/governance/findings/{finding_id}/review`
+### `POST /api/v1/incidents/inject`
 
 **Request:**
-
 ```json
 {
-  "decision": "approve",
-  "reviewer_name": "alice.johnson",
-  "note": "Confirmed: Upstream ETL job failure caused volume drop. Ops team notified."
+  "incident_type": "upstream_staleness",
+  "target_asset_id": "raw_orders_db",
+  "description": "CDC pipeline failure causing data staleness"
 }
 ```
 
-**Response:**
-
+**Response shape:**
 ```json
 {
-  "finding_id": "finding_0001",
-  "asset_id": "mart.fact_daily_revenue",
-  "finding_type": "data_quality_alert",
-  "severity": "high",
-  "description": "Row count dropped 40% below baseline",
+  "incident": {
+    "incident_id": "inc_20261223_083000",
+    "incident_type": "upstream_staleness",
+    "target_asset_id": "raw_orders_db",
+    "description": "CDC pipeline failure causing data staleness",
+    "injected_at": "2026-12-23T08:30:00.123456Z",
+    "resolved_at": null,
+    "is_active": true
+  },
+  "diagnosis": {
+    "incident_id": "inc_20261223_083000",
+    "incident_type": "upstream_staleness",
+    "target_asset_id": "raw_orders_db",
+    "root_cause_candidates": [
+      {
+        "asset_id": "raw_orders_db",
+        "display_name": "Raw Orders Database",
+        "plausibility_rank": 1,
+        "confidence_score": 0.95,
+        "evidence": [
+          "Downstream pipeline 'ingest_orders_cdc' (to stg_order_events) failed at 2026-12-23 05:30 UTC",
+          "Freshness anomaly (critical): Data is 210 minutes stale (expected refresh every 15 minutes; 14.0x baseline)."
+        ],
+        "uncertainty_note": "This is a plausible evidence-supported explanation based on observed signals, pipeline execution history, and lineage topology, not definitive proof of causality.",
+        "reasoning": "Ranked #1 (reported incident target, outgoing pipeline failure/warning observed, 1 anomaly signal(s) detected, earliest anomalous node in dependency chain) supported by 2 evidence item(s) for upstream_staleness incident inc_20261223_083000."
+      }
+    ],
+    "impacted_assets": [
+      {
+        "asset_id": "stg_order_events",
+        "display_name": "Staged Order Events",
+        "impact_type": "direct",
+        "severity": "high",
+        "explanation": "Direct downstream table via lineage (raw_orders_db -> stg_order_events); may display or consume stale data until upstream refresh recovers."
+      },
+      {
+        "asset_id": "exec_finance_dashboard",
+        "display_name": "Executive Finance Dashboard",
+        "impact_type": "indirect_downstream",
+        "severity": "critical",
+        "explanation": "Executive/reporting asset (dashboard) via lineage (raw_orders_db -> stg_order_events -> fact_daily_revenue -> exec_finance_dashboard); may display or consume stale data until upstream refresh recovers."
+      }
+    ],
+    "diagnosed_at": "2026-12-23T08:30:00.123456Z"
+  },
+  "created_finding_id": "finding_incident_inc_20261223_083000_20261223083000"
+}
+```
+
+### `GET /api/v1/trust/{asset_id}?intended_use=executive_financial_reporting`
+
+**Response shape (`TrustAssessmentResponse`):**
+```json
+{
+  "asset_id": "exec_finance_dashboard",
+  "display_name": "Executive Finance Dashboard",
+  "intended_use": "executive_financial_reporting",
+  "trust_score": 0.25,
+  "dimensions": {
+    "freshness": 0.1653,
+    "quality": 0.95,
+    "lineage_provenance": 0.75,
+    "governance_status": 0.8
+  },
+  "active_incidents_count": 1,
+  "explanation": "Trust score (0.25) degraded for executive_financial_reporting due to 1 active incident(s). Dimension breakdown: freshness=0.17 (weight 35%), quality=0.95 (weight 20%), lineage_provenance=0.75 (weight 15%), governance_status=0.80 (weight 30%). Estimated score without active incidents: 0.89.",
+  "trust_score_before_incidents": 0.89
+}
+```
+
+*(Note: sample JSON values above are illustrative; live `demo_rehearsal.py` output on 2026-12-25 returned `0.968` healthy baseline on `exec_finance_dashboard`, degrading to `0.288` for `executive_financial_reporting`, `0.468` for `ml_model_training`, and `0.682` for `internal_exploratory_analysis`.)*
+
+### `POST /api/v1/governance/findings/{finding_id}/review`
+
+**Request (`GovernanceReviewRequest`):**
+```json
+{
+  "decision": "approved",
+  "reviewer_name": "Priya Deshmukh",
+  "note": "Confirmed upstream CDC failure caused staleness; ops team notified."
+}
+```
+> Valid `decision` values are **`approved`**, **`rejected`**, **`needs_review`** (NOT `approve`/`reject`/`pending`). Blank/whitespace `reviewer_name` or `note`, or `decision: "pending"`, returns `422 Unprocessable Entity`.
+
+**Response (`GovernanceReviewRecord`):**
+```json
+{
+  "finding_id": "finding_incident_inc_20261223_083000_20261223083000",
+  "asset_id": "exec_finance_dashboard",
+  "finding_type": "quality_alert",
+  "title": "Active upstream_staleness incident affecting exec_finance_dashboard",
   "status": "approved",
-  "detected_at": "2025-01-27T14:32:10.123456+00:00",
-  "reviewed_by": "alice.johnson",
-  "reviewed_at": "2025-01-27T14:40:22.654321+00:00",
-  "review_note": "Confirmed: Upstream ETL job failure caused volume drop. Ops team notified."
+  "reviewed_at": "2026-12-23T08:35:00.123456Z",
+  "reviewed_by": "Priya Deshmukh",
+  "review_note": "Confirmed upstream CDC failure caused staleness; ops team notified."
 }
 ```
 
 ---
 
-## Governance → Trust Feedback Loop
+## Trust Scoring Rules (`ML/subrav_engine.py` + `app/routers/trust.py`)
 
-**How pending findings affect trust scores:**
+### Governance → Trust Feedback Loop
+- `pending`: `-0.20` on `governance_status`
+- `needs_review`: `-0.10` on `governance_status`
+- `approved` / `rejected`: `0.00` (clamped to `[0.0, 1.0]`)
 
-- **`pending`** findings: Subtract **0.20** from `governance_compliance_score`
-- **`needs_review`** findings: Subtract **0.10** from `governance_compliance_score`
-- **`approved`** or **`rejected`** findings: No penalty (0.0)
+### Purpose-Aware Weighting & Incident Multipliers
 
-**Governance compliance score** is clamped to `[0.0, 1.0]` and contributes to the overall trust score based on purpose-aware weighting.
+| Intended Use | Freshness | Quality | Lineage / Provenance | Governance | Incident Multiplier |
+|--------------|-----------|---------|----------------------|------------|---------------------|
+| `executive_financial_reporting` | 35% | 20% | 15% | 30% | `0.48` |
+| `ml_model_training` | 20% | 40% | 25% | 15% | `0.65` |
+| `internal_exploratory_analysis` | 20% | 30% | 30% | 20% | `0.97` |
 
----
-
-## Purpose-Aware Trust Weighting
-
-| Intended Use | Freshness | Quality | Lineage | Governance |
-|--------------|-----------|---------|---------|------------|
-| `executive_financial_reporting` | 35% | 20% | 15% | 30% |
-| `ml_model_training` | 20% | 40% | 25% | 15% |
-| `internal_exploratory_analysis` | 25% | 30% | 25% | 20% |
-
-**Incident Multipliers:**
-- Executive financial reporting: **0.48** (strict penalty)
-- ML model training: **0.63** (moderate penalty)
-- Internal exploratory analysis: **0.96** (tolerant penalty)
+- `lineage_provenance` is `0.85` when healthy, degrading to `max(0.45, 0.85 - 0.10 * active_incidents_count)` during active incidents.
+- `freshness` uses smooth exponential decay `exp(-0.9 * (actual - expected) / expected)` when `actual > expected`.
 
 ---
 
-## For Ajit (Frontend)
+## For Neel (Database Implementation — `BaseRepository` Signatures)
 
-**Key UI Components:**
+All **25** abstract methods in `backend/app/repositories/base.py` are **`async def`**:
 
-1. **Catalog Browser**: `GET /catalog/assets` with search/filter
-2. **Asset Detail View**: `GET /catalog/assets/{asset_id}` + `/signals`
-3. **Lineage Graph**: `GET /lineage/graph` or `/lineage/graph/{asset_id}`
-4. **Incident Trigger Bar**: `POST /incidents/inject` with scenario dropdown
-5. **Trust Dashboard**: `GET /trust/{asset_id}?intended_use=...` with dimension breakdown chart
-6. **RCA Evidence Panel**: `GET /incidents/{incident_id}/diagnosis` showing candidates with evidence bullets
-7. **Governance Review UI**: `GET /governance/findings` + `POST /findings/{finding_id}/review` form
+- **Assets (4):** `list_assets()`, `get_asset(asset_id)`, `create_asset(asset)`, `update_asset(asset_id, asset)`
+- **Lineage (4):** `get_lineage_graph(asset_id, depth_upstream=2, depth_downstream=2)`, `get_full_lineage_graph()`, `add_lineage_edge(...)`, `update_lineage_edge_status(from_asset_id, to_asset_id, last_run_status, last_run_at)`
+- **Observability (4):** `create_baseline(baseline)`, `get_baseline(asset_id)`, `record_observation(observation)`, `get_observations(asset_id, limit=100)`
+- **Incidents & Diagnosis (6):** `inject_incident(request)`, `get_incident(incident_id)`, `list_active_incidents()`, `resolve_incident(incident_id)`, `store_diagnosis(diagnosis)`, `get_diagnosis(incident_id)`
+- **Governance & Audit (6):** `create_finding(finding)`, `get_finding(finding_id)`, `list_findings(asset_id=None, status=None)`, `review_finding(finding_id, review)`, `add_audit_log_entry(entry)`, `get_audit_log(asset_id=None, action=None, actor=None, finding_id=None, limit=100)`
+- **Admin (1):** `reset_all_state()`
 
-**Recommended Flow:**
-
-1. User selects target asset from catalog
-2. Click "Inject Incident" → POST `/incidents/inject`
-3. Backend returns `incident_id`
-4. Frontend GETs `/incidents/{incident_id}/diagnosis` to show RCA panel
-5. Frontend GETs `/trust/{asset_id}?intended_use=executive_financial_reporting` to show trust drop
-6. User reviews governance findings → POST `/governance/findings/{finding_id}/review`
-7. User clicks "Reset" → POST `/incidents/reset`
+See [`DB_CONTRACT_FOR_NEEL.md`](./DB_CONTRACT_FOR_NEEL.md) for the canonical 13-table `ACM_Schema_2` mapping and pivot logic.
 
 ---
 
-## For Neel (Database Implementation)
-
-**Repository Pattern Enforcement:**
-
-- All routes depend on `BaseRepository` (abstract interface in `app/repositories/base.py`)
-- Current backend uses `InMemoryRepository` (controlled by `STORAGE_BACKEND=memory`)
-- **Your task:** Implement `SQLRepository` with `STORAGE_BACKEND=sql`
-
-**Key Repository Methods to Implement:**
-
-```python
-# Asset management
-def list_assets(self, filters: dict[str, Any] | None = None) -> list[Asset]
-def get_asset(self, asset_id: str) -> Asset | None
-def get_latest_signals(self, asset_id: str) -> ObservabilitySignals | None
-def get_baseline(self, asset_id: str) -> ObservabilityBaseline | None
-
-# Lineage
-def get_lineage_graph(self) -> LineageGraph
-def get_asset_lineage_subgraph(self, asset_id: str, max_hops: int = 2) -> LineageGraph
-
-# Incidents
-def create_incident(self, incident: Incident) -> Incident
-def list_active_incidents(self) -> list[Incident]
-def get_incident(self, incident_id: str) -> Incident | None
-def close_incident(self, incident_id: str)
-
-# Governance
-def list_findings(self, filters: dict[str, Any] | None = None) -> list[GovernanceFinding]
-def get_finding(self, finding_id: str) -> GovernanceFinding | None
-def update_finding_review(self, finding_id: str, review: GovernanceReviewRequest) -> GovernanceFinding
-def get_audit_log(self, asset_id: str | None = None) -> list[AuditLogEntry]
-
-# Reset (for demo/testing)
-def reset_to_baseline()
-```
-
-**Tables to Create:**
-
-- `assets` (id, name, type, owner, description, tags, metadata)
-- `lineage_edges` (from_asset_id, to_asset_id, pipeline_name, last_run_status, last_run_at)
-- `observability_signals` (asset_id, timestamp, row_count, freshness_lag_minutes, schema_drift, etc.)
-- `observability_baselines` (asset_id, expected_row_count, expected_freshness_minutes, expected_column_count, expected_column_names)
-- `incidents` (incident_id, scenario, target_asset_id, injected_at, status)
-- `governance_findings` (finding_id, asset_id, finding_type, severity, description, status, reviewed_by, reviewed_at, review_note)
-- `audit_log` (entry_id, asset_id, event_type, actor, timestamp, details)
-
-**See `backend/docs/DB_CONTRACT_FOR_NEEL.md` for detailed table schemas and foreign key constraints.**
-
----
-
-## Testing with Pytest
+## Testing Commands
 
 ```powershell
+# Backend tests (49 tests across 5 files)
 cd backend
-.venv\Scripts\python.exe -m pytest tests -v
+.\.venv\Scripts\python.exe -m pytest tests -v
+
+# ML unit tests (6 tests)
+cd ..
+.\backend\.venv\Scripts\python.exe -m pytest ML/tests -v
 ```
 
-**Test Coverage:**
-
-- 12 catalog & lineage tests
-- 8 incident & trust tests (all 3 scenarios)
-- 14 governance & end-to-end tests
-
-**All tests use function-scoped `client` fixture that calls `POST /incidents/reset` before each test to ensure clean state.**
-
----
-
-## OpenAPI Schema
-
-**Full OpenAPI 3.1 schema exported to:** `backend/docs/openapi.json`
-
-You can import this into Postman, Insomnia, or any OpenAPI-compatible client to explore all endpoints, request/response schemas, and validation rules.
-
-**Key Pydantic models** (in `backend/app/schemas/`):
-
-- `Asset`, `AssetDetail`, `AssetType`
-- `LineageGraph`, `LineageNode`, `LineageEdge`
-- `ObservabilitySignals`, `ObservabilityBaseline`, `AnomalyResult`
-- `Incident`, `IncidentDiagnosis`, `RootCauseCandidate`, `DownstreamImpact`
-- `TrustAssessment`, `IntendedUse`
-- `GovernanceFinding`, `GovernanceReviewRequest`, `FindingStatus`, `AuditLogEntry`
-
----
-
-## Questions?
-
-- **Ajit:** Check `http://localhost:8000/docs` for interactive API exploration
-- **Neel:** See `backend/docs/DB_CONTRACT_FOR_NEEL.md` for SQLAlchemy model guidance
-- **ML Analytics:** See `backend/docs/ML_CONTRACT_FOR_SUBRAV.md` for interface signatures
-
-**Demo rehearsal script:** `backend/scripts/demo_rehearsal.py` walks through a 5-stage incident simulation workflow.
+Backend test breakdown:
+- `test_catalog_and_lineage.py`: `12` tests
+- `test_incidents_and_trust.py`: `8` tests
+- `test_governance_and_e2e.py`: `14` tests
+- `test_audit_log_filtering.py`: `5` tests
+- `test_metadata_ingestion.py`: `10` tests

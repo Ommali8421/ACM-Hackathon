@@ -8,75 +8,84 @@
 - [x] `AGENTS.md` (AI/developer onboarding, team boundaries, run/test commands)
 - [x] `README.md` (Project overview, 5-stage workflow, team ownership matrix, local setup)
 - [x] `PROGRESS.md` (This file — phased tracker with checkboxes and changelog)
-- [x] `.env.example` (Environment variables template)
-- [x] `.gitignore` (Python, virtualenv, pytest, .env, SQLite, OS, IDE)
-- [x] `backend/requirements.txt` (FastAPI, uvicorn, pydantic, pydantic-settings, pytest, httpx)
-- [x] `backend/app/config.py` (Pydantic Settings from .env)
-- [x] `backend/app/main.py` (FastAPI app, CORS middleware, /health endpoint)
-- [x] `backend/app/schemas/` (Complete Pydantic v2 models):
-  - [x] `asset.py` (DataAsset, ColumnSchema, BusinessTerm, GovernanceRule, AssetSummary, AssetDetail)
-  - [x] `lineage.py` (LineageNode, LineageEdge, LineageGraphResponse)
-  - [x] `observability.py` (QualitySignalBaseline, QualitySignalObservation, AnomalyResult)
-  - [x] `incident.py` (IncidentType, InjectIncidentRequest, ActiveIncident, RootCauseCandidate, ImpactedAsset, DiagnosisResponse)
-  - [x] `trust.py` (IntendedUse, TrustDimensionScore, TrustAssessmentResponse)
-  - [x] `governance.py` (FindingStatus, SuggestedFinding, GovernanceReviewRequest, GovernanceReviewRecord, AuditLogEntry)
-- [x] `backend/app/repositories/base.py` (Abstract BaseRepository with all method signatures)
-- [x] `backend/app/ml/interface.py` (Pure-Python function signatures for Subrav with NotImplementedError stubs)
-- [x] `backend/docs/DB_CONTRACT_FOR_NEEL.md` (Table schemas, STORAGE_BACKEND wiring, BaseRepository implementation guide)
-- [x] `backend/docs/ML_CONTRACT_FOR_SUBRAV.md` (Function signatures, pure-Python module instructions, sample JSON I/O)
-- [x] Syntax/import check passed
+- [x] `.env.example` & `.gitignore`
+- [x] `backend/requirements.txt` & `backend/app/config.py` & `backend/app/main.py`
+- [x] `backend/app/schemas/` (6 modules, 27 OpenAPI schemas): `asset.py`, `lineage.py`, `observability.py`, `incident.py`, `trust.py`, `governance.py`
+- [x] `backend/app/repositories/base.py` (Abstract `BaseRepository` with 25 `async def` methods)
+- [x] `backend/app/ml/interface.py` (4 pure-Python function signatures)
+- [x] `backend/docs/DB_CONTRACT_FOR_NEEL.md` & `backend/docs/ML_CONTRACT_FOR_SUBRAV.md`
 
 ### Step 2: Seed Synthetic Estate, In-Memory Repository & Discover/Connect APIs ✅ COMPLETE
 
-- [x] Extended `BaseRepository` with `get_full_lineage_graph()` and `get_diagnosis()` methods
-- [x] `backend/app/data/seed_estate.py` (5-asset synthetic enterprise data estate with realistic lineage DAG)
-- [x] `backend/app/repositories/memory.py` (Complete InMemoryRepository with BFS lineage traversal, deepcopy immutability)
-- [x] `backend/app/dependencies.py` (Dependency injection with singleton in-memory repo, SQL NotImplementedError)
-- [x] `backend/app/main.py` lifespan context manager (seed on startup using modern `@asynccontextmanager`)
-- [x] `backend/app/routers/catalog.py` (GET /assets with search, GET /assets/{id}, GET /assets/{id}/signals)
-- [x] `backend/app/routers/lineage.py` (GET /lineage full estate, GET /lineage/{asset_id} with depth params)
-- [x] Virtual environment created, dependencies installed, all smoke tests passed
+- [x] `backend/app/data/seed_estate.py` (5-asset synthetic enterprise data estate & lineage DAG)
+- [x] `backend/app/repositories/memory.py` (`InMemoryRepository` with BFS traversal & `deepcopy` immutability)
+- [x] `backend/app/dependencies.py` (DI with `STORAGE_BACKEND=memory` singleton, `sql` raises `NotImplementedError`)
+- [x] `backend/app/main.py` lifespan seeding (`@asynccontextmanager`)
+- [x] `backend/app/routers/catalog.py` (`GET /assets`, `GET /assets/{asset_id}`, `GET /assets/{asset_id}/signals`)
+- [x] `backend/app/routers/lineage.py` (`GET /lineage`, `GET /lineage/{asset_id}` with `depth_upstream`/`depth_downstream`)
+
+### Step 3: Observability, Incident Simulation & Purpose-Aware Trust APIs ✅ COMPLETE
+
+- [x] `backend/app/ml/fallback_engine.py` (deterministic rule-based baseline engine)
+- [x] `backend/app/services/incident_simulator.py` (`upstream_staleness`, `volume_drop`, `schema_drift`)
+- [x] `backend/app/routers/observability.py` (`GET /api/v1/observability/anomalies`)
+- [x] `backend/app/routers/incidents.py` (`POST /inject`, `GET /incidents`, `GET /{id}/diagnosis`, `POST /reset`)
+- [x] `backend/app/routers/trust.py` (`GET /api/v1/trust/{asset_id}`, `GET /api/v1/trust/{asset_id}/compare`)
 
 ### Step 4: Governance Review & Audit APIs + Analytics Polish ✅ COMPLETE
 
-- [x] Fixed healthy baseline quality score (0.95 instead of 0.50)
-- [x] Fixed trust_score_before_incidents calculation (hypothetical healthy dimensions)
-- [x] Widened purpose-aware trust differentiation with incident multipliers (exec: 0.48, ML: 0.63, exploratory: 0.93)
-- [x] Upgraded rank_root_causes to include downstream candidates and return >= 2 ranked candidates
-- [x] Removed generic "Direct target of incident" evidence; all evidence now cites observed signal deviations and pipeline failures
-- [x] `backend/app/routers/governance.py` (GET /findings, GET /findings/{id}, POST /findings/{id}/review, GET /audit-log)
-- [x] Governance review validation (422 on pending decision or empty note/reviewer_name)
-- [x] Governance → Trust feedback loop verified (pending findings penalty, resolved findings restore governance_status)
-- [x] Complete 5-stage workflow verification passed (100%)
+- [x] `backend/app/routers/governance.py` (`GET /findings`, `GET /findings/{id}`, `POST /findings/{id}/review`, `GET /audit-log`)
+- [x] Review validation (`422` on `decision="pending"` or blank/whitespace `reviewer_name`/`note`)
+- [x] Governance → Trust feedback loop (`pending: -0.20`, `needs_review: -0.10`, `approved`/`rejected: 0.0`)
+- [x] Findings always start `pending` (never auto-approved)
 
-### Step 4: ML Interface Stub Implementation (Mock Logic for Integration Testing)
+### Step 5: Stretch Goals, Tests, OpenAPI & Handoff Contracts ✅ COMPLETE
 
-- [ ] `backend/app/ml/stub_implementation.py` (Simple rule-based mock logic returning valid Pydantic models)
-- [ ] Wire stubs into routes for end-to-end testing
-- [ ] Document handoff notes for Subrav in `ML_CONTRACT_FOR_SUBRAV.md`
+- [x] Rich audit-log filtering (`asset_id`, `action`, `actor`, `finding_id`, `limit`) — `backend/tests/test_audit_log_filtering.py` (5 tests)
+- [x] Automated metadata ingestion (`POST /api/v1/assets/ingest`) with auto-generated `pending` PII & ownership findings — `backend/tests/test_metadata_ingestion.py` (10 tests)
+- [x] `backend/app/data/sample_ingest_asset.json` & `backend/scripts/ingest_metadata.py`
+- [x] Backend pytest suite: **49 tests** (`12` catalog/lineage + `8` incidents/trust + `14` governance/e2e + `5` audit log + `10` metadata ingest)
+- [x] Exported OpenAPI 3.1 schema: `backend/docs/openapi.json` (**18 endpoints, 27 schemas**) via `backend/scripts/export_openapi.py`
+- [x] `backend/scripts/demo_rehearsal.py` (5-stage flagship demo walkthrough)
+- [x] `backend/docs/DB_CONTRACT_FOR_NEEL.md` synced with Neel's 13-table `ACM_Schema_2`
 
-### Step 5: Seed Data & End-to-End Demo Scenario
+### Step 6: Subrav ML & Analytics Engine Integration ✅ COMPLETE (`312c9ce`)
 
-- [ ] `backend/app/seed_data.py` (Realistic sample data: 10+ assets, lineage graph, baselines, incidents)
-- [ ] Demo workflow script covering all 5 stages (Discover → Connect → Observe → Diagnose → Review)
-- [ ] Verify all API responses match frontend expectations (coordinate with Ajit)
-- [ ] Record sample JSON responses for Ajit's frontend integration
+- [x] Top-level `ML/` package created (`ML/__init__.py`, `ML/README.md`, `ML/requirements.txt`)
+- [x] `ML/subrav_engine.py` implemented with pure Python + `numpy`, `pandas`, `scikit-learn`:
+  - `detect_anomalies` (baseline thresholds, MAD z-score, schema rename check, zero-null policy, `IsolationForest`)
+  - `rank_root_causes` (DAG BFS, causal-origin vs downstream-symptom scoring, pipeline failures, Pearson correlation, confidence `<= 0.95`, mandatory uncertainty note)
+  - `propagate_downstream_impact` (shortest-path BFS, `direct`/`indirect_downstream`, dashboard/report `critical` escalation)
+  - `evaluate_trust_for_purpose` (exponential freshness decay, purpose weights, incident multipliers, dynamic `lineage_provenance`)
+- [x] Wired `backend/app/ml/engine.py` and `backend/app/ml/interface.py` to `ML.subrav_engine`
+- [x] Added `ML/tests/conftest.py` and `ML/tests/test_ml_engine.py` (**6 tests**)
+- [x] **Local env verified:** Installed `ML/requirements.txt` (`numpy`, `pandas`, `scikit-learn`) into `backend/.venv` — `55/55` Python tests passing (`49` backend + `6` ML), `demo_rehearsal.py` and `ingest_metadata.py` passed *(consider mirroring `ML/requirements.txt` in `backend/requirements.txt` for fresh setups)*
 
-### Step 6: Documentation, Testing & Handoff Preparation ✅ COMPLETE
+### Step 7: Documentation Reconciliation & PS2 Technical Note ✅ COMPLETE
 
-- [x] Fixed governance-to-trust feedback loop (pending: -0.20, needs_review: -0.10, approved/rejected: 0.0)
-- [x] Created comprehensive pytest suite (34 tests across 3 modules: catalog_and_lineage, incidents_and_trust, governance_and_e2e)
-- [x] Function-scoped `client` fixture with POST /reset before each test for clean state
-- [x] All 3 incident scenarios independently tested (upstream_staleness, volume_drop, schema_drift)
-- [x] RCA verification: >= 2 candidates with evidence citing pipeline failures/observed deviations (no generic strings)
-- [x] Purpose-aware trust verified: healthy >= 0.90, degraded exec < 0.50, degraded exploratory >= 0.65
-- [x] Governance validation: 422 on empty note/reviewer, findings always start pending
-- [x] Exported OpenAPI schema to `backend/docs/openapi.json` (17 endpoints, 25 schemas)
-- [x] Created `backend/docs/API_HANDOFF_FOR_AJIT_AND_NEEL.md` (endpoint cheat-sheet, sample JSON, testing guide)
-- [x] Created `backend/scripts/demo_rehearsal.py` (5-stage flagship demo walkthrough)
-- [x] Deleted old verification scripts (test_step2_verification.py, test_step3_verification.py, test_step4_verification.py)
-- [x] All 34 pytest tests passing (100%)
-- [x] Demo rehearsal confirmed: baseline 0.953 → degraded exec 0.294 / exploratory 0.655 → governance review → reset
+- [x] Reconciled `README.md`, `PROGRESS.md`, `AGENTS.md`, `.kiro/steering/backend-rules.md` with pulled `main` and both PS2 PDFs
+- [x] Reconciled `backend/docs/API_HANDOFF_FOR_AJIT_AND_NEEL.md`, `DB_CONTRACT_FOR_NEEL.md`, and `ML_CONTRACT_FOR_SUBRAV.md` with exact code truth
+- [x] Added complete 13-table PostgreSQL `ACM_Schema_2` ER diagram, column tables, `ALTER TABLE` SQL, and nullable FK reference to `README.md`
+- [x] Added PS2 must-have technical note at `docs/TECHNICAL_NOTE.md`
+
+### Step 8: 5-Stage React Frontend (`TrustDB`) Integration ✅ COMPLETE (`79dd24a`)
+
+- [x] Added `frontend/` (53 files, React 18 + TypeScript strict + Vite 6 + Tailwind CSS + TanStack Query + Zustand)
+- [x] **Discover:** `CatalogPage.tsx` (grid/table view, live trust badges), `AssetDetailPage.tsx`, `IngestDialog.tsx`
+- [x] **Connect:** `LineageGraph.tsx` (`@xyflow/react` + `@dagrejs/dagre`, failed-pipeline animations, depth focus, propagation highlighting)
+- [x] **Observe:** `ObservePanel.tsx` (Freshness, Volume, Schema diff, Null-rate cards + Recharts trend lines + anomaly polling)
+- [x] **Diagnose:** `DiagnosePanel.tsx` (ranked root causes, evidence bullets, capped confidence `<= 95%`, always-visible uncertainty caveat, clickable downstream impact)
+- [x] **Review:** `TrustPanel.tsx` & `TrustBadge.tsx` (purpose-aware gauge, 4 dimensions, 3-way compare), `GovernancePage.tsx` & `ReviewDialog.tsx` (no default decision, required name & non-whitespace note), `AuditLogPage.tsx`
+- [x] **Controls & Offline Mode:** `ControlBar.tsx` (Simulate incident menu, Reset Estate confirmation, offline/active-incident banners), MSW mock handlers (`VITE_USE_MOCKS=true`), typed OpenAPI client (`src/api/schema.d.ts`)
+- [x] **Tests:** `CatalogPage.test.tsx`, `GovernancePage.test.tsx` (Vitest + MSW), `e2e/flagship-demo.spec.ts` (Playwright 5-stage E2E)
+- [x] Documented client-side gaps in `frontend/BACKEND_GAPS.md` *(gap #7 regarding stale `API_HANDOFF_FOR_AJIT_AND_NEEL.md` is now resolved)*
+
+### Remaining Team Milestones
+
+- [ ] **Urgent frontend fix (Ajit):** Root `.gitignore` line 13 (`lib/`) excluded `frontend/src/lib/` (`cn.ts`, `derive.ts`) from commit `79dd24a`, causing `npm run test` (Vitest) and `npm run build` (`tsc -b && vite build`) to fail. Scope `.gitignore` rule to Python root (e.g., `/lib/` or `!frontend/src/lib/`) and commit `frontend/src/lib/`.
+- [ ] **Neel (Database):** Implement `SQLRepository` (`ACM_Schema_2`, 13 tables) & wire `STORAGE_BACKEND=sql` in `backend/app/dependencies.py`
+- [ ] **Neel (DevOps):** Add Docker / `docker-compose.yml` for PostgreSQL + backend + frontend
+- [ ] **Backend Polish:** Mirror `ML/requirements.txt` in `backend/requirements.txt` and optionally address `frontend/BACKEND_GAPS.md` items #1–#4 (e.g., `incident_id` FK on findings, explicit `response_model` on `/signals`, `/incidents/inject`, `/incidents/reset`, bulk trust endpoint)
 
 ---
 
@@ -84,146 +93,44 @@
 
 | Contract | Owner | Status | Location |
 |----------|-------|--------|----------|
-| **Database Schema & Repository** | Neel | 📝 Spec Ready | `backend/docs/DB_CONTRACT_FOR_NEEL.md` |
-| **ML/Analytics Interface** | Subrav | ✅ Complete | `ML/`, `backend/app/ml/engine.py`, `backend/app/ml/interface.py` |
-| **API Contracts (OpenAPI)** | Ajit | ✅ Complete | `backend/docs/openapi.json`, `/docs` |
+| **Database Schema & Repository** | Neel | 📝 Spec Ready | `backend/docs/DB_CONTRACT_FOR_NEEL.md`, `README.md` |
+| **ML/Analytics Interface** | Subrav | ✅ Complete | `ML/`, `backend/app/ml/engine.py`, `backend/app/ml/interface.py`, `backend/docs/ML_CONTRACT_FOR_SUBRAV.md` |
+| **Core Frontend (`TrustDB` UI)** | Ajit | ✅ Complete | `frontend/`, `frontend/README.md`, `frontend/BACKEND_GAPS.md` |
+| **API Contracts (OpenAPI)** | Om / Ajit / Neel | ✅ Complete | `backend/docs/API_HANDOFF_FOR_AJIT_AND_NEEL.md`, `backend/docs/openapi.json`, `/docs` |
+| **PS2 Technical Note** | Team | ✅ Complete | `docs/TECHNICAL_NOTE.md` |
 
 Legend:
 - 📝 Spec Ready: Contract documented, awaiting implementation
 - 🚧 In Progress: Actively being implemented
 - ✅ Complete: Implemented and verified
-- ⏳ Pending: Waiting for dependency
 
 ---
 
 ## Session Changelog
 
-### 2025-01-XX — Step 1 Complete
+### 2026-12-25 — Pulled `79dd24a`, Verified All Suites & Updated Docs
 
-**Deliverables:**
-- ✅ Created all steering files, documentation, and repo scaffold
-- ✅ Defined complete Pydantic v2 schema contracts (6 modules, 20+ models)
-- ✅ Specified abstract `BaseRepository` with 15+ method signatures
-- ✅ Specified ML interface with 4 pure-Python function signatures
+- ✅ Fast-forwarded `main` from `312c9ce` to `79dd24a` (53 new files in `frontend/`, zero conflicts with local doc edits).
+- ✅ Installed `ML/requirements.txt` into `backend/.venv` and ran full Python verification: **`49/49` backend tests**, **`6/6` ML tests**, **`demo_rehearsal.py`** (baseline `0.968` → exec `0.288` / ML `0.468` / exploratory `0.682` → review → reset), and **`ingest_metadata.py`** all passed.
+- ✅ Installed `frontend/` deps via `npm ci`: `npm run typecheck` (`0` errors) and `npm run lint` (`0` errors, `2` warnings) passed.
+- ⚠️ **Found blocker in `79dd24a`:** Root `.gitignore` line 13 (`lib/`) excluded `frontend/src/lib/` (`@/lib/cn`, `@/lib/derive`) from the commit, causing `npm run test` (Vitest) and `npm run build` (`tsc -b && vite build`) to fail. Documented for Ajit.
+- ✅ Updated `README.md`, `PROGRESS.md`, `AGENTS.md`, `docs/TECHNICAL_NOTE.md`, and `backend/docs/API_HANDOFF_FOR_AJIT_AND_NEEL.md` with exact live results and tracked gaps.
 
-### 2025-01-27 — Steps 2-4 Complete
+### 2026-12-23 — Pulled `312c9ce`, Added DB Schema & Reconciled Docs
 
-**Deliverables:**
-- ✅ Seeded 5-asset synthetic estate with realistic lineage DAG
-- ✅ Implemented complete InMemoryRepository with BFS lineage traversal
-- ✅ Built all 17 API endpoints across 6 routers (catalog, lineage, observability, incidents, trust, governance)
-- ✅ Implemented fallback ML engine with anomaly detection, RCA ranking, impact propagation, purpose-aware trust
-- ✅ Verified 5-stage flagship workflow (Discover → Connect → Observe → Diagnose → Review)
-- ✅ Fixed governance-to-trust feedback loop, quality baseline (0.95), evidence-based RCA (no generic strings)
+- ✅ Fast-forwarded local `main` from `bea36fa` to `312c9ce` (Subrav's `ML/` package integration).
+- ✅ Audited all files and reconciled `README.md`, `PROGRESS.md`, `AGENTS.md`, `.kiro/steering/backend-rules.md`, and all 3 handoff docs in `backend/docs/` against actual code (`18` endpoints, `27` OpenAPI schemas, `25` `BaseRepository` abstract methods, `49` backend tests + `6` ML tests = `55` total).
+- ✅ Added `docs/TECHNICAL_NOTE.md` fulfilling the PS2 "Brief technical note" must-have deliverable.
+- ⚠️ Noted that `backend/.venv` currently lacks `numpy`, `pandas`, and `scikit-learn` (required by `ML/subrav_engine.py`, listed in `ML/requirements.txt` but not `backend/requirements.txt`), causing tests/demo imports to fail until installed.
 
-### 2025-01-27 — Step 6 Complete
+### 2026-12-20 23:17 IST — Subrav ML Package Organized (`312c9ce`) & Implemented (`7725ba7`)
 
-**Deliverables:**
-- ✅ Created comprehensive pytest suite: 34 tests (12 catalog/lineage, 8 incidents/trust, 14 governance/e2e)
-- ✅ All 34 tests passing (100%) with function-scoped reset fixture
-- ✅ All 3 incident scenarios independently verified (upstream_staleness, volume_drop, schema_drift)
-- ✅ Exported OpenAPI schema to `backend/docs/openapi.json` (17 endpoints, 25 schemas)
-- ✅ Created `backend/docs/API_HANDOFF_FOR_AJIT_AND_NEEL.md` with endpoint cheat-sheet, sample JSON, testing guide
-- ✅ Created `backend/scripts/demo_rehearsal.py` for 5-stage demo walkthrough
-- ✅ Demo verified: baseline trust 0.953 → degraded exec 0.294 (-66%) / exploratory 0.655 (-25%) → governance review → reset
-- ✅ Deleted old verification scripts (test_step2/3/4_verification.py)
-- ✅ Cleaned up stray test output files (test_results*.txt, demo_output.txt)
-- ✅ Documented team handoff contracts for Neel (DB) and Subrav (ML)
-- ✅ Passed syntax/import checks for all Python modules
+- ✅ Moved ML engine to top-level `ML/subrav_engine.py` and tests to `ML/tests/test_ml_engine.py` (6 tests).
+- ✅ Added `ML/__init__.py`, `ML/README.md`, `ML/requirements.txt`, `ML/tests/conftest.py`.
+- ✅ Updated `backend/app/ml/engine.py` and `backend/app/ml/interface.py` to act as thin adapters re-exporting `ML.subrav_engine`.
+- ✅ Subrav reported `pytest` passing (55/55) and 5-stage `demo_rehearsal.py` passing in his environment.
 
-### 2025-12-19 17:46 UTC — Step 2 Complete
+### 2026-12-19 — Backend Steps 1–7 Complete (`41943c9`, `bea36fa`)
 
-**Deliverables:**
-- ✅ Synthetic 5-asset enterprise data estate with realistic lineage (raw_orders_db → stg_order_events → fact_daily_revenue → exec_finance_dashboard + ml_churn_features)
-- ✅ InMemoryRepository with BFS lineage traversal, copy.deepcopy() immutability, review_finding() with audit log
-- ✅ Dependency injection with STORAGE_BACKEND=memory singleton, SQL NotImplementedError for Neel
-- ✅ FastAPI lifespan seeding (modern @asynccontextmanager)
-- ✅ Catalog API: GET /api/v1/assets (search + filters), GET /api/v1/assets/{id}, GET /api/v1/assets/{id}/signals
-- ✅ Lineage API: GET /api/v1/lineage (full estate), GET /api/v1/lineage/{asset_id} (depth_upstream/downstream)
-- ✅ All 8 smoke tests passed (5 assets, 4 edges, search, 404 handling)
-
-### 2025-12-19 17:52 UTC — Step 3 Complete
-
-**Deliverables:**
-- ✅ Extended `BaseRepository` and `InMemoryRepository` with `update_lineage_edge_status()` for pipeline execution tracking
-- ✅ Fallback analytics engine (`backend/app/ml/fallback_engine.py`) with transparent rule-based logic
-- ✅ Incident simulation service with deterministic scenarios (upstream_staleness, volume_drop, schema_drift)
-- ✅ Observability API: GET /api/v1/observability/anomalies (with filters)
-- ✅ Incidents API: POST /api/v1/incidents/inject, GET /api/v1/incidents, GET /api/v1/incidents/{id}/diagnosis, POST /api/v1/incidents/reset
-- ✅ Trust API: GET /api/v1/trust/{asset_id}, GET /api/v1/trust/{asset_id}/compare
-- ✅ Flagship demo passed: Baseline trust 0.863 → degraded to 0.552 (exec) / 0.568 (exploratory) → recovered to 0.863 after reset
-
-### 2025-12-19 18:12 UTC — Step 4 Complete
-
-**Deliverables:**
-- ✅ Analytics polish in `backend/app/ml/fallback_engine.py`:
-  - Fixed healthy baseline quality score from 0.50 to 0.95
-  - Fixed trust_score_before_incidents to match healthy baseline (hypothetical 0.95 freshness/quality)
-  - Widened purpose-aware differentiation with incident multipliers (exec: 0.48, ML: 0.63, exploratory: 0.93)
-  - Upgraded rank_root_causes to return >= 2 candidates with evidence from pipeline failures and observed signals
-  - Removed generic "Direct target" evidence strings
-- ✅ Governance API (`backend/app/routers/governance.py`):
-  - GET /api/v1/governance/findings (with asset_id, status, finding_type filters)
-  - GET /api/v1/governance/findings/{finding_id}
-  - POST /api/v1/governance/findings/{finding_id}/review (with 422 validation on empty note)
-  - GET /api/v1/governance/audit-log (newest-first ordering)
-- ✅ Governance → Trust feedback loop verified
-- ✅ Complete 5-stage workflow passed:
-  - Stage 1 (Discover): Healthy trust 0.953, quality 0.95
-  - Stage 2 (Connect): 5 nodes, 4 edges
-  - Stage 3 (Observe): 2 RCA candidates with pipeline failure evidence
-  - Stage 4 (Diagnose): Exec 0.308 < 0.50, Exploratory 0.653 >= 0.65, before-incidents matches baseline
-  - Stage 5 (Review): 3 pending findings, human review persisted, 5 audit log entries
-
-### 2025-01-27 — Step 7 Complete (Stretch Goals + Neel Schema 2 Sync + GitHub Push)
-
-**Deliverables:**
-- ✅ Stretch Goal 1: Rich audit log filtering in `BaseRepository.get_audit_log()` and `GET /api/v1/governance/audit-log`:
-  - `asset_id`, `action` (exact match), `actor` (case-insensitive substring), `finding_id`, `limit`
-  - 7 comprehensive tests in `backend/tests/test_audit_log_filtering.py`
-- ✅ Stretch Goal 2: Automated metadata ingestion endpoint `POST /api/v1/assets/ingest`:
-  - Upserts asset, registers lineage edges and baseline
-  - Auto-generates `pending` PII classification and ownership gap findings (NEVER auto-approved)
-  - Logs `asset_ingested` audit entry
-  - Sample asset: `analytics.marketing_attribution_mart` with PII columns (`customer_email`, `customer_phone`)
-  - CLI script: `backend/scripts/ingest_metadata.py` (Windows-safe ASCII output)
-  - 7 comprehensive tests in `backend/tests/test_metadata_ingest.py`
-- ✅ Neel Schema 2 contract sync in `backend/docs/DB_CONTRACT_FOR_NEEL.md`:
-  - Comprehensive section: **"Neel's ACM_Schema_2 → BaseRepository Mapping Guide"** with all 13 tables
-  - 5 required schema additions before writing DDL:
-    1. `ASSETS`: `asset_key` (UNIQUE), `tags`, `governance_rules`, `sensitivity_level`, `business_terms` (plural JSONB)
-    2. `INCIDENTS`: `target_asset_id` FK
-    3. `AUDIT_LOGS`: `actor`, `asset_id` FK (nullable), `finding_id` FK (nullable)
-    4. `GOVERNANCE_FINDINGS`: `title`, `description`, `severity`
-    5. `LINEAGE_EDGES`: `pipeline_schedule` (derive `last_run_status`/`last_run_at` via LATERAL join to `PIPELINE_RUNS`)
-  - 5 nullable (0..1) foreign keys: `OBSERVATIONS.incident_id`, `TRUST_ASSESSMENTS.incident_id`, `GOVERNANCE_FINDINGS.incident_id`, `AUDIT_LOGS.review_id`, `ROOT_CAUSE_CANDIDATES.pipeline_run_id`
-  - Column-by-column mapping for all 13 tables: ASSETS, PIPELINE_RUNS, INCIDENTS, LINEAGE_EDGES, ASSET_BASELINES, OBSERVATIONS, PIPELINE_RUN_ASSETS, ROOT_CAUSE_CANDIDATES, INCIDENT_ASSETS, TRUST_ASSESSMENTS, GOVERNANCE_FINDINGS, GOVERNANCE_REVIEWS, AUDIT_LOGS
-  - SQLRepository pivot logic for normalized vertical `ASSET_BASELINES` / `OBSERVATIONS` → grouped horizontal Pydantic models
-  - Note: Remove duplicate `id PK` row in `ASSET_BASELINES` and `ROOT_CAUSE_CANDIDATES` ER diagram
-- ✅ Created `backend/run_all_verification.py` master script (pytest + ingest + openapi export)
-- ✅ Created `backend/scripts/export_openapi.py` for OpenAPI schema generation
-- ✅ Total test suite: 42 tests (12 catalog/lineage + 8 incidents/trust + 14 governance/e2e + 7 audit log + 7 ingest)
-- ✅ OpenAPI schema: 18 endpoints (added `/api/v1/assets/ingest`)
-- ✅ Updated `.gitignore` to exclude `.venv/`, `backend/.venv/`, `.env`, `__pycache__/`, `.pytest_cache/`, `*.db`
-
-**Next Steps:**
-- Run verification manually: `cd backend && .venv\Scripts\python.exe -m pytest tests -q`
-- Run ingest script: `cd backend && .venv\Scripts\python.exe -u scripts/ingest_metadata.py`
-- Export OpenAPI: `cd backend && .venv\Scripts\python.exe scripts/export_openapi.py`
-- Initialize git and push to GitHub: `git init`, `git add .`, `git commit`, `git push -u origin main`
-
----
-
-**Current Status:** Step 7 ✅ READY FOR VERIFICATION | Om's standalone backend 100% complete (Must-Haves + Stretch Goals) | Subrav's ML/Analytics engine 100% complete
-
-### 2026-12-20 19:05 IST — Subrav ML & Analytics Implementation Complete
-
-**Deliverables:**
-- ✅ Implemented `backend/app/ml/subrav_engine.py` using pure Python + `numpy`, `pandas`, and `scikit-learn`:
-  - `detect_anomalies`: chronological sorting, baseline thresholds, robust MAD z-score, schema rename detection, zero-null policy checks, and `IsolationForest` multivariate outlier scoring (`>= 6` observations)
-  - `rank_root_causes`: DAG BFS traversal, causal-origin vs downstream-symptom scoring, incident-type signal alignment, pipeline failure weighting, capped confidence (`<= 0.95`), explicit evidence, and mandatory `uncertainty_note`
-  - `propagate_downstream_impact`: shortest-path BFS downstream impact with `direct`/`indirect_downstream` classification and dashboard/report `critical` escalation
-  - `evaluate_trust_for_purpose`: 4-dimension explainable scoring with smooth exponential freshness decay, purpose-aware weights, incident sensitivity multipliers, and `trust_score_before_incidents`
-- ✅ Wired `backend/app/ml/interface.py` and `backend/app/ml/engine.py` to `subrav_engine.py`
-- ✅ Added unit tests in `backend/tests/test_ml_engine.py` (6 tests covering all 4 functions and edge cases)
-- ✅ Verified full test suite (`pytest tests -v`: 55/55 passed) and 5-stage demo rehearsal (`scripts/demo_rehearsal.py`)
+- ✅ Scaffolded FastAPI backend with Pydantic v2 contracts, `BaseRepository` (`25` async abstract methods), `InMemoryRepository`, 5-asset synthetic estate, incident simulator, 6 routers (`18` endpoints), OpenAPI export (`27` schemas), metadata ingestion (`POST /api/v1/assets/ingest`), rich audit-log filtering, `demo_rehearsal.py`, and `backend/docs/` contracts.
+- ✅ Verified `49` backend tests and synced `DB_CONTRACT_FOR_NEEL.md` with Neel's 13-table `ACM_Schema_2`.

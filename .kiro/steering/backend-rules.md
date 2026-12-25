@@ -34,8 +34,8 @@ timestamp = datetime.utcnow()  # Returns naive datetime
 
 ```python
 # ✅ CORRECT
-def my_route(repo: BaseRepository = Depends(get_repository)):
-    assets = repo.list_assets()
+async def my_route(repo: BaseRepository = Depends(get_repository)):
+    assets = await repo.list_assets()
 
 # ❌ WRONG
 def my_route(db: Session = Depends(get_db)):
@@ -76,13 +76,13 @@ Example:
 Suggested findings (quality alerts, ownership gaps, semantic/PII classifications) MUST:
 
 1. **Always start as `pending` status** — NEVER auto-approved
-2. **Require explicit human review decision**: `approve`, `reject`, or `needs_review`
+2. **Require explicit human review decision**: `approved`, `rejected`, or `needs_review`
 3. **Capture `reviewer_name`** (non-empty string)
 4. **Require non-empty `note`** explaining the decision
 
 ```python
 class GovernanceReviewRequest(BaseModel):
-    decision: FindingStatus  # approve, reject, needs_review
+    decision: FindingStatus  # approved, rejected, needs_review
     reviewer_name: str = Field(..., min_length=1)
     note: str = Field(..., min_length=1)  # Must explain reasoning
 ```
@@ -141,10 +141,10 @@ Example:
 
 ### Subrav
 
-- Pure-Python ML/Analytics logic
+- Pure-Python ML/Analytics logic (`ML/subrav_engine.py`, `ML/tests/`)
 - Anomaly detection, RCA ranking, impact propagation
 - Purpose-aware trust assessment
-- **Implements `backend/app/ml/interface.py` functions**
+- **Re-exported via `backend/app/ml/engine.py` and `backend/app/ml/interface.py`**
 
 ### Ajit
 

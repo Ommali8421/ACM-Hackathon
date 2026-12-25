@@ -1,19 +1,21 @@
 # ML/Analytics Contract for Subrav
 
+> **Status: ✅ IMPLEMENTED & INTEGRATED (`312c9ce`).**  
+> Subrav's pure-Python + `numpy`/`pandas`/`scikit-learn` implementation lives in [`ML/subrav_engine.py`](../../ML/subrav_engine.py) with unit tests in [`ML/tests/test_ml_engine.py`](../../ML/tests/test_ml_engine.py) (`6` tests). `backend/app/ml/engine.py` and `backend/app/ml/interface.py` act as thin adapters re-exporting `ML.subrav_engine`.
+
 ## Overview
 
-This document specifies the exact ML/Analytics function signatures and sample I/O for your pure-Python implementation.
+This document specifies the exact ML/Analytics function signatures and implementation contract for the pure-Python analytics module.
 
-**Your Responsibility:**
-- Implement the 4 functions defined in `backend/app/ml/interface.py`
-- Use pure Python + standard libraries (numpy, pandas, scikit-learn)
+**Actual Seeded Estate IDs** (in `backend/app/data/seed_estate.py`):
+`raw_orders_db` → `stg_order_events` → `fact_daily_revenue` → `exec_finance_dashboard` & `ml_churn_features`
+
+*(Examples below use illustrative asset names such as `warehouse.orders` / `analytics.sales_summary`; the runtime estate uses the 5 IDs above.)*
+
+**Strict Boundaries:**
+- Pure Python + `numpy`, `pandas`, `scikit-learn` (`ML/requirements.txt`)
 - Return Pydantic models from `backend/app/schemas/`
 - Do NOT import FastAPI, SQLAlchemy, or database code
-
-**Om's Responsibility:**
-- FastAPI routes calling your functions
-- Repository layer providing input data
-- API contracts (Pydantic schemas)
 
 ---
 
@@ -387,9 +389,13 @@ TrustAssessmentResponse(
          quality_score = 0.5
      ```
    
-   - **Lineage/Provenance:** (Placeholder for now; can enhance with upstream trust propagation)
+   - **Lineage/Provenance** (implemented in `ML/subrav_engine.py`):
      ```python
-     lineage_provenance_score = 0.7  # Default moderate
+     lineage_provenance_score = (
+         0.85
+         if active_incidents_count <= 0
+         else max(0.45, min(0.85, 0.85 - 0.10 * active_incidents_count))
+     )
      ```
    
    - **Governance Status:**
@@ -397,28 +403,34 @@ TrustAssessmentResponse(
      governance_status_score = governance_compliance_score
      ```
 
-2. **Weight dimensions by `intended_use`:**
+2. **Weight dimensions by `intended_use` (exact `PURPOSE_WEIGHTS` & `INCIDENT_MULTIPLIERS` in `ML/subrav_engine.py`):**
    
    ```python
-   weights = {
+   PURPOSE_WEIGHTS = {
        IntendedUse.executive_financial_reporting: {
            "freshness": 0.35,
-           "quality": 0.25,
+           "quality": 0.20,
            "lineage_provenance": 0.15,
-           "governance_status": 0.25
+           "governance_status": 0.30,
        },
        IntendedUse.ml_model_training: {
-           "freshness": 0.30,
+           "freshness": 0.20,
            "quality": 0.40,
-           "lineage_provenance": 0.20,
-           "governance_status": 0.10
+           "lineage_provenance": 0.25,
+           "governance_status": 0.15,
        },
        IntendedUse.internal_exploratory_analysis: {
            "freshness": 0.20,
            "quality": 0.30,
            "lineage_provenance": 0.30,
-           "governance_status": 0.20
-       }
+           "governance_status": 0.20,
+       },
+   }
+
+   INCIDENT_MULTIPLIERS = {
+       IntendedUse.executive_financial_reporting: 0.48,
+       IntendedUse.ml_model_training: 0.65,
+       IntendedUse.internal_exploratory_analysis: 0.97,
    }
    ```
 
@@ -440,48 +452,26 @@ TrustAssessmentResponse(
 
 ---
 
-## Testing Your Implementation
+## Running Unit Tests
 
-```python
-# Test script: backend/test_ml_functions.py
-from app.ml.interface import detect_anomalies, rank_root_causes
-from app.schemas.observability import QualitySignalBaseline, QualitySignalObservation
+Unit tests live in [`ML/tests/test_ml_engine.py`](../../ML/tests/test_ml_engine.py) (`6` tests covering all 4 functions and edge cases):
 
-def test_detect_anomalies():
-    baseline = QualitySignalBaseline(
-        asset_id="test.table",
-        expected_refresh_interval_minutes=60,
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc)
-    )
-    observations = [
-        QualitySignalObservation(
-            asset_id="test.table",
-            observed_at=datetime.now(timezone.utc),
-            freshness_lag_minutes=180  # 3 hours stale
-        )
-    ]
-    
-    anomalies = detect_anomalies("test.table", baseline, observations)
-    assert len(anomalies) > 0
-    assert anomalies[0].signal_type == "freshness"
-    assert anomalies[0].is_anomalous == True
-    assert len(anomalies[0].explanation) > 0
-
-# ... (test all 4 functions)
+```powershell
+# From repo root (after installing ML/requirements.txt)
+.\backend\.venv\Scripts\python.exe -m pytest ML/tests -v
 ```
 
 ---
 
 ## Handoff Checklist
 
-- [ ] `detect_anomalies` implemented with severity classification
-- [ ] `rank_root_causes` implemented with evidence items and uncertainty notes
-- [ ] `propagate_downstream_impact` implemented with direct/indirect classification
-- [ ] `evaluate_trust_for_purpose` implemented with dimension weighting
-- [ ] All functions return valid Pydantic models
-- [ ] Unit tests for all 4 functions pass
-- [ ] No imports of FastAPI, SQLAlchemy, or database code
+- [x] `detect_anomalies` implemented (baseline thresholds, MAD z-score, schema rename check, zero-null policy, `IsolationForest`)
+- [x] `rank_root_causes` implemented (DAG BFS, causal-origin scoring, pipeline failures, Pearson correlation, confidence `<= 0.95`, mandatory `uncertainty_note`)
+- [x] `propagate_downstream_impact` implemented (`direct`/`indirect_downstream`, dashboard/report `critical` escalation)
+- [x] `evaluate_trust_for_purpose` implemented (exponential freshness decay, purpose weights, incident multipliers, dynamic `lineage_provenance`)
+- [x] All functions return valid Pydantic v2 models
+- [x] Unit tests created in `ML/tests/test_ml_engine.py` (6 tests)
+- [x] Zero imports of FastAPI, SQLAlchemy, or database code
 
 ---
 
