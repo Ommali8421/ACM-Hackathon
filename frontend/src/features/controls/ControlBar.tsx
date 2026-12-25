@@ -38,10 +38,12 @@ export function IntendedUseSelector() {
 
   return (
     <select
+      id="intended-use-selector"
+      name="intended_use"
       aria-label="Intended use"
       value={intendedUse}
       onChange={(e) => setIntendedUse(e.target.value as IntendedUse)}
-      className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 transition hover:bg-white focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-100"
+      className="h-9 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 transition hover:bg-white focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-100"
     >
       {(Object.keys(INTENDED_USE_LABELS) as IntendedUse[]).map((use) => (
         <option key={use} value={use}>
@@ -231,9 +233,9 @@ export function DemoControlBar() {
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold text-slate-900">
+          <span className="text-base font-bold tracking-tight text-slate-900">
             Enterprise Data Trust &amp; Operations
           </span>
         </div>
@@ -249,7 +251,7 @@ export function DemoControlBar() {
               onClick={() => setMenuOpen((v) => !v)}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50"
             >
               {injectMutation.isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

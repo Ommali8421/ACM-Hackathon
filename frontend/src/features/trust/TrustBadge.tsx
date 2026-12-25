@@ -62,21 +62,21 @@ export function TrustGauge({
   };
   const style = colorMap[tone];
 
-  const radius = 34;
+  const radius = 38;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - Math.max(0, Math.min(1, score)));
 
   return (
     <div className="flex items-center gap-4">
-      <div className="relative h-20 w-20 shrink-0">
-        <svg viewBox="0 0 88 88" className="h-20 w-20 -rotate-90" aria-hidden="true">
-          <circle cx="44" cy="44" r={radius} stroke="#F1F5F9" strokeWidth="8" fill="none" />
+      <div className="relative h-24 w-24 shrink-0">
+        <svg viewBox="0 0 96 96" className="h-24 w-24 -rotate-90" aria-hidden="true">
+          <circle cx="48" cy="48" r={radius} stroke="#E2E8F0" strokeWidth="9" fill="none" />
           <circle
-            cx="44"
-            cy="44"
+            cx="48"
+            cy="48"
             r={radius}
             stroke={style.stroke}
-            strokeWidth="8"
+            strokeWidth="9"
             fill="none"
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -85,7 +85,7 @@ export function TrustGauge({
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className={cn('font-mono text-xl font-bold', style.text)}>
+          <span className={cn('font-mono text-2xl font-bold', style.text)}>
             {score.toFixed(2)}
           </span>
         </div>
@@ -94,15 +94,15 @@ export function TrustGauge({
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           {tone === 'healthy' ? (
-            <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <ShieldCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
           ) : tone === 'warning' ? (
-            <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
+            <AlertTriangle className="h-5 w-5 text-amber-600" aria-hidden="true" />
           ) : (
-            <ShieldAlert className="h-4 w-4 text-red-600" aria-hidden="true" />
+            <ShieldAlert className="h-5 w-5 text-red-600" aria-hidden="true" />
           )}
-          <span className={cn('text-base font-bold', style.text)}>{label}</span>
+          <span className={cn('text-lg font-bold tracking-tight', style.text)}>{label}</span>
         </div>
-        <p className="mt-0.5 text-xs text-slate-500">for {formatIntendedUse(intendedUse)}</p>
+        <p className="mt-0.5 text-xs font-medium text-slate-600">for {formatIntendedUse(intendedUse)}</p>
       </div>
     </div>
   );

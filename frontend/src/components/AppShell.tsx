@@ -12,6 +12,7 @@ import {
   DemoControlBar,
   OfflineBanner,
 } from '@/features/controls/ControlBar';
+import { GuidedDemoBar } from '@/features/controls/GuidedDemoBar';
 import { cn } from '@/lib/cn';
 
 const NAV_ITEMS = [
@@ -111,7 +112,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <OfflineBanner />
         <DemoControlBar />
         <ActiveIncidentBanner />
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+        <GuidedDemoBar />
       </div>
     </div>
   );

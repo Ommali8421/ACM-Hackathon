@@ -95,18 +95,18 @@ export function TrustPanel({ assetId }: { assetId: string | null }) {
             </div>
 
             {/* 4 Clean Dimension Bars */}
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {DIMENSION_META.map(({ key, label }) => {
                 const val = trustQuery.data.dimensions[key];
                 return (
-                  <div key={key} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-600">{label}</span>
-                      <span className="font-mono font-semibold text-slate-900">
+                  <div key={key} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium text-slate-700">{label}</span>
+                      <span className="font-mono font-bold text-slate-900">
                         {val.toFixed(2)}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                       <div
                         className={cn('h-full rounded-full transition-all duration-300', barColor(val))}
                         style={{ width: `${Math.round(Math.max(0, Math.min(1, val)) * 100)}%` }}

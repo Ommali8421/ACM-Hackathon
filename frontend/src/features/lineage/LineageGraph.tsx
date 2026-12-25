@@ -330,9 +330,11 @@ export function LineageGraph({ heightClass = 'h-[440px]' }: { heightClass?: stri
 
           {focusMode === 'focused' && (
             <div className="flex items-center gap-2 text-[11px] text-slate-500">
-              <label className="flex items-center gap-1">
+              <label className="flex items-center gap-1" htmlFor="lineage-depth-up">
                 <span>Up</span>
                 <input
+                  id="lineage-depth-up"
+                  name="depth_upstream"
                   type="number"
                   min={0}
                   max={10}
@@ -346,9 +348,11 @@ export function LineageGraph({ heightClass = 'h-[440px]' }: { heightClass?: stri
                   className="w-11 rounded border border-slate-200 px-1 py-0.5 text-center font-mono text-slate-800"
                 />
               </label>
-              <label className="flex items-center gap-1">
+              <label className="flex items-center gap-1" htmlFor="lineage-depth-down">
                 <span>Down</span>
                 <input
+                  id="lineage-depth-down"
+                  name="depth_downstream"
                   type="number"
                   min={0}
                   max={10}
@@ -366,21 +370,21 @@ export function LineageGraph({ heightClass = 'h-[440px]' }: { heightClass?: stri
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] text-slate-500">
+        <div className="flex items-center gap-4 text-xs font-medium text-slate-600">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
             Healthy
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-violet-600" />
+            <span className="h-2.5 w-2.5 rounded-full bg-violet-600" />
             Origin
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
             Impacted
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-red-500" />
+            <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
             Critical
           </span>
         </div>
@@ -393,11 +397,10 @@ export function LineageGraph({ heightClass = 'h-[440px]' }: { heightClass?: stri
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
-          fitViewOptions={{ padding: 0.28 }}
+          fitViewOptions={{ padding: 0.2 }}
           onNodeClick={(_event, node) => setSelectedAssetId(node.id)}
           nodesDraggable={false}
           nodesConnectable={false}
-          proOptions={{ hideAttribution: true }}
         >
           <Background gap={22} size={1} color="#E2E8F0" />
           <Controls showInteractive={false} />

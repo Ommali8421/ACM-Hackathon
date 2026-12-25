@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, ExternalLink, SearchCheck, Shield } from 'lucide-react';
 import { useAssetDetail } from '@/api/queries';
@@ -10,16 +9,15 @@ import { DiagnosePanel } from '@/features/diagnosis/DiagnosePanel';
 import { ObservePanel } from '@/features/diagnosis/ObservePanel';
 import { cn } from '@/lib/cn';
 
-type SideTab = 'trust' | 'diagnose' | 'observe';
-
 export function CommandCenterPage() {
   const selectedAssetId = useUiStore((s) => s.selectedAssetId);
-  const [sideTab, setSideTab] = useState<SideTab>('trust');
+  const sideTab = useUiStore((s) => s.sideTab);
+  const setSideTab = useUiStore((s) => s.setSideTab);
   const detailQuery = useAssetDetail(selectedAssetId);
   const asset = detailQuery.data;
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] min-h-[580px] flex-col gap-5 p-6 lg:flex-row">
+    <div className="flex h-full min-h-[480px] flex-col gap-4 p-5 lg:flex-row">
       {/* Main Canvas: Clean Lineage Graph */}
       <div className="flex min-h-[380px] min-w-0 flex-1 flex-col">
         <ErrorBoundary title="Lineage graph failed to render">
